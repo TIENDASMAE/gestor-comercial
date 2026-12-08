@@ -3,738 +3,468 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gestor Comercial</title>
-
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Arial,sans-serif;background:#f3f5f9;color:#202b3c}
+button,input,select,textarea{font:inherit}
 .layout{display:flex;min-height:100vh}
-.sidebar{width:245px;background:#172338;color:white;padding:25px 15px;flex-shrink:0}
-.logo{font-size:21px;font-weight:bold;padding:10px;margin-bottom:30px}
+.sidebar{width:245px;background:#172338;color:white;padding:22px 14px;flex-shrink:0}
+.logo{font-size:20px;font-weight:bold;padding:10px;margin-bottom:28px}
 .logo span{color:#38a3ff}
 .menu-title{font-size:11px;color:#91a0b5;padding:10px;text-transform:uppercase}
-.menu button{display:block;width:100%;border:0;background:transparent;color:#d6dfed;padding:14px;text-align:left;font-size:14px;border-radius:7px;cursor:pointer;margin-bottom:5px}
-.menu button:hover,.menu button.active{background:#294466;color:white}
+.menu button{display:block;width:100%;border:0;background:transparent;color:#d6dfed;padding:13px;border-radius:7px;text-align:left;cursor:pointer;margin-bottom:4px}
+.menu button.active,.menu button:hover{background:#294466;color:white}
 .main{flex:1;min-width:0}
-.topbar{min-height:65px;background:white;display:flex;align-items:center;justify-content:space-between;padding:12px 30px;border-bottom:1px solid #e6eaf0;gap:15px}
+.topbar{min-height:65px;background:white;display:flex;align-items:center;justify-content:space-between;padding:12px 25px;gap:12px;border-bottom:1px solid #e6eaf0}
 .user{font-size:13px;color:#65738a}
-.content{padding:30px}
-h1{font-size:25px;margin-bottom:8px}
-.subtitle{color:#758196;margin-bottom:22px}
-.panel,.card{background:white;padding:23px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.04);margin-bottom:20px}
-.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-bottom:25px}
-.card p{color:#78869a;font-size:13px;margin-bottom:12px}
+.content{padding:28px}
+h1{font-size:25px;margin-bottom:7px}
+h3{margin-bottom:14px}
+.subtitle{color:#758196;margin-bottom:20px;line-height:1.5}
+.panel,.card{background:white;padding:22px;border-radius:12px;box-shadow:0 2px 10px #00000008;margin-bottom:20px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:15px;margin-bottom:22px}
+.card p{font-size:13px;color:#78869a;margin-bottom:12px}
 .card h2{font-size:25px}
-.btn{background:#1976d2;color:white;border:0;padding:11px 17px;border-radius:7px;cursor:pointer}
+.btn{background:#1976d2;color:white;border:0;padding:10px 15px;border-radius:7px;cursor:pointer}
 .btn:hover{background:#125da8}
-.btn-danger{background:#c0392b}
-.btn-secondary{background:#64748b}
-.module-header{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:20px}
-.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
-.field label{display:block;font-size:13px;margin-bottom:7px;color:#536176}
-.field input{width:100%;padding:12px;border:1px solid #d5dce6;border-radius:7px;font-size:15px}
-.form-actions{display:flex;gap:10px;margin-top:18px}
+.danger{background:#c0392b}
+.secondary{background:#64748b}
+.module-header{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:18px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.field label{display:block;font-size:13px;color:#536176;margin-bottom:6px}
+.field input,.field select,.field textarea,.search{width:100%;padding:11px;border:1px solid #d5dce6;border-radius:7px;background:white}
+.field textarea{min-height:75px}
+.form-actions{display:flex;gap:9px;margin-top:17px}
 .table-wrap{overflow-x:auto}
 table{width:100%;border-collapse:collapse;min-width:650px}
-th,td{padding:13px;text-align:left;border-bottom:1px solid #e9edf2;font-size:14px}
-th{color:#65738a;background:#f8fafc}
-.actions{display:flex;gap:7px}
-.status{padding:12px;border-radius:7px;margin-bottom:15px;display:none}
+th,td{padding:12px;text-align:left;border-bottom:1px solid #e9edf2;font-size:13px}
+th{background:#f8fafc;color:#65738a}
+.actions{display:flex;gap:6px}
+.actions button{padding:7px 10px;font-size:12px}
+.status{display:none;padding:12px;border-radius:7px;margin-bottom:14px}
 .status.error{display:block;background:#fee2e2;color:#991b1b}
 .status.success{display:block;background:#dcfce7;color:#166534}
-#login-screen{max-width:420px;margin:70px auto;padding:30px;background:white;border-radius:12px;box-shadow:0 2px 15px #0001}
-#login-screen h1{margin-bottom:10px}
-#login-screen .field{margin-top:18px}
-#login-screen button{margin-top:20px;width:100%}
 .hidden{display:none!important}
+#login-screen{max-width:420px;margin:70px auto;padding:30px;background:white;border-radius:12px;box-shadow:0 2px 15px #0001}
+#login-screen .field{margin:15px 0}
+#login-screen button{width:100%;margin-top:12px}
 @media(max-width:900px){.cards{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:600px){
-.layout{flex-direction:column}
-.sidebar{width:100%;padding:12px}
-.logo{margin-bottom:10px}
-.menu{display:grid;grid-template-columns:repeat(2,1fr);gap:3px}
-.menu-title{display:none}
-.menu button{font-size:12px;padding:10px}
-.content{padding:15px}
-.topbar{padding:12px 15px}
-.cards{grid-template-columns:1fr 1fr;gap:10px}
-.card{padding:15px}
-.form-grid{grid-template-columns:1fr}
-.module-header{align-items:flex-start;flex-direction:column}
+.layout{flex-direction:column}.sidebar{width:100%;padding:12px}
+.logo{margin-bottom:8px}.menu{display:grid;grid-template-columns:repeat(2,1fr);gap:3px}
+.menu-title{display:none}.menu button{font-size:12px;padding:10px}
+.content{padding:14px}.topbar{padding:12px}
+.grid{grid-template-columns:1fr}.cards{gap:9px}
+.card{padding:14px}.module-header{align-items:flex-start;flex-direction:column}
 }
 </style>
 </head>
-
 <body>
 
 <div id="login-screen">
-  <h1>Gestor Comercial</h1>
-  <p class="subtitle">Ingresá con tu cuenta de administrador.</p>
-  <div id="login-message" class="status"></div>
-  <form id="login-form">
-    <div class="field">
-      <label>Correo electrónico</label>
-      <input id="email" type="email" required autocomplete="username">
-    </div>
-    <div class="field">
-      <label>Contraseña</label>
-      <input id="password" type="password" required autocomplete="current-password">
-    </div>
-    <button class="btn" type="submit">Ingresar</button>
-  </form>
+<h1>Gestor Comercial</h1>
+<p class="subtitle">Ingresá con tu cuenta de administrador.</p>
+<div id="login-message" class="status"></div>
+<form id="login-form">
+<div class="field"><label>Correo electrónico</label><input id="email" type="email" required autocomplete="username"></div>
+<div class="field"><label>Contraseña</label><input id="password" type="password" required autocomplete="current-password"></div>
+<button class="btn">Ingresar</button>
+</form>
 </div>
 
 <div class="layout hidden" id="app">
-  <aside class="sidebar">
-    <div class="logo">GESTOR<span>COMERCIAL</span></div>
-    <div class="menu-title">Administración</div>
-    <nav class="menu">
-      <button class="active" data-module="inicio">📊 Inicio</button>
-      <button data-module="clientes">👥 Clientes</button>
-      <button data-module="productos">📦 Productos</button>
-    </nav>
-  </aside>
+<aside class="sidebar">
+<div class="logo">GESTOR<span>COMERCIAL</span></div>
+<div class="menu-title">Administración</div>
+<nav class="menu" id="menu">
+<button class="active" data-page="inicio">📊 Inicio</button>
+<button data-page="clientes">👥 Clientes</button>
+<button data-page="productos">📦 Productos</button>
+<button data-page="precios">💰 Costos y precios</button>
+<button data-page="listas">📋 Listas de precios</button>
+<button data-page="pedidos">🛒 Pedidos</button>
+<button data-page="ventas">📈 Ventas</button>
+<button data-page="vendedores">👤 Vendedores</button>
+</nav>
+</aside>
 
-  <main class="main">
-    <header class="topbar">
-      <strong id="page-title">Panel principal</strong>
-      <div class="user">
-        <span id="user-email"></span>
-        <button class="btn" id="logout" style="margin-left:10px">Salir</button>
-      </div>
-    </header>
+<main class="main">
+<header class="topbar">
+<strong id="page-title">Panel principal</strong>
+<div class="user"><span id="user-email"></span> <button class="btn" id="logout">Salir</button></div>
+</header>
+<section class="content">
 
-    <section class="content">
+<div id="page-inicio" class="page">
+<h1>Bienvenido a tu Gestor Comercial</h1>
+<p class="subtitle">Administrá tu negocio desde un solo lugar.</p>
+<div class="cards">
+<div class="card"><p>Clientes registrados</p><h2 id="count-clientes">0</h2></div>
+<div class="card"><p>Productos registrados</p><h2 id="count-productos">0</h2></div>
+<div class="card"><p>Pedidos registrados</p><h2 id="count-pedidos">0</h2></div>
+<div class="card"><p>Ventas registradas</p><h2 id="count-ventas">$ 0</h2></div>
+</div>
+<div class="panel"><h3>Actividad comercial</h3><p class="subtitle">Los indicadores se actualizan con los datos guardados en el sistema.</p></div>
+</div>
 
-      <div id="dashboard">
-        <h1>Bienvenido a tu Gestor Comercial</h1>
-        <p class="subtitle">Administrá tu negocio desde un solo lugar.</p>
-        <div class="cards">
-          <div class="card">
-            <p>Clientes registrados</p>
-            <h2 id="total-clients">0</h2>
-          </div>
-          <div class="card">
-            <p>Productos registrados</p>
-            <h2 id="total-products">0</h2>
-          </div>
-        </div>
-        <div class="panel">
-          <h3>Actividad comercial</h3>
-          <p class="subtitle">Tu sistema está conectado a Firebase.</p>
-          <button class="btn" id="go-clients">Ir a clientes</button>
-          <button class="btn" id="go-products">Ir a productos</button>
-        </div>
-      </div>
+<div id="page-clientes" class="page hidden"></div>
+<div id="page-productos" class="page hidden"></div>
+<div id="page-precios" class="page hidden"></div>
+<div id="page-listas" class="page hidden"></div>
+<div id="page-pedidos" class="page hidden"></div>
+<div id="page-ventas" class="page hidden"></div>
+<div id="page-vendedores" class="page hidden"></div>
 
-      <!-- MODULO CLIENTES -->
-      <div id="clients-module" class="hidden">
-        <div class="module-header">
-          <div>
-            <h1>Clientes</h1>
-            <p class="subtitle">Administración y seguimiento de clientes.</p>
-          </div>
-          <button class="btn" id="new-client">+ Nuevo cliente</button>
-        </div>
-
-        <div id="client-message" class="status"></div>
-
-        <div class="panel hidden" id="client-form-panel">
-          <h3 id="client-form-title">Nuevo cliente</h3>
-          <form id="client-form">
-            <div class="form-grid">
-              <div class="field">
-                <label>Nombre / Razón social *</label>
-                <input id="client-name" required maxlength="120">
-              </div>
-              <div class="field">
-                <label>CUIT</label>
-                <input id="client-cuit" maxlength="20">
-              </div>
-              <div class="field">
-                <label>Persona de contacto</label>
-                <input id="client-contact" maxlength="100">
-              </div>
-              <div class="field">
-                <label>Teléfono</label>
-                <input id="client-phone" maxlength="40">
-              </div>
-              <div class="field">
-                <label>Correo electrónico</label>
-                <input id="client-email" type="email" maxlength="120">
-              </div>
-              <div class="field">
-                <label>Localidad</label>
-                <input id="client-city" maxlength="100">
-              </div>
-              <div class="field">
-                <label>Dirección</label>
-                <input id="client-address" maxlength="160">
-              </div>
-              <div class="field">
-                <label>Vendedor asignado</label>
-                <input id="client-seller" placeholder="Sin asignar" maxlength="120">
-              </div>
-            </div>
-
-            <div class="field" style="margin-top:15px">
-              <label>Observaciones</label>
-              <input id="client-notes" maxlength="500">
-            </div>
-
-            <div class="form-actions">
-              <button class="btn" type="submit" id="save-client">Guardar cliente</button>
-              <button class="btn btn-secondary" type="button" id="cancel-client">Cancelar</button>
-            </div>
-          </form>
-        </div>
-
-        <div class="panel">
-          <div class="module-header">
-            <h3>Clientes registrados</h3>
-            <input id="client-search" placeholder="Buscar cliente..." style="max-width:320px;padding:10px;border:1px solid #d5dce6;border-radius:7px">
-          </div>
-
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Cliente</th>
-                  <th>CUIT</th>
-                  <th>Contacto</th>
-                  <th>Teléfono</th>
-                  <th>Localidad</th>
-                  <th>Vendedor</th>
-                  <th>Acciones</th>
-                </tr>
-              </thead>
-              <tbody id="clients-list">
-                <tr><td colspan="7">Cargando clientes...</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <!-- MODULO PRODUCTOS -->
-      <div id="products-module" class="hidden">
-        <div class="module-header">
-          <div>
-            <h1>Productos</h1>
-            <p class="subtitle">Administración de códigos, costos y precios de venta.</p>
-          </div>
-          <button class="btn" id="new-product">+ Nuevo producto</button>
-        </div>
-
-        <div id="product-message" class="status"></div>
-
-        <div class="panel hidden" id="product-form-panel">
-          <h3 id="form-title">Nuevo producto</h3>
-          <form id="product-form">
-            <div class="form-grid">
-              <div class="field">
-                <label>Código</label>
-                <input id="product-code" required>
-              </div>
-              <div class="field">
-                <label>Nombre del producto</label>
-                <input id="product-name" required>
-              </div>
-              <div class="field">
-                <label>Precio de costo</label>
-                <input id="product-cost" type="number" min="0" step="0.01" required>
-              </div>
-              <div class="field">
-                <label>Precio de venta</label>
-                <input id="product-price" type="number" min="0" step="0.01" required>
-              </div>
-            </div>
-            <div class="form-actions">
-              <button class="btn" type="submit" id="save-product">Guardar producto</button>
-              <button class="btn btn-secondary" type="button" id="cancel-form">Cancelar</button>
-            </div>
-          </form>
-        </div>
-
-        <div class="panel">
-          <h3 style="margin-bottom:15px">Listado de productos</h3>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Código</th>
-                  <th>Producto</th>
-                  <th>Costo</th>
-                  <th>Venta</th>
-                  <th>Ganancia</th>
-                  <th>Acciones</th>
-                </tr>
-              </thead>
-              <tbody id="products-list">
-                <tr><td colspan="6">Cargando productos...</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-    </section>
-  </main>
+</section>
+</main>
 </div>
 
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,collection,getDocs,addDoc,updateDoc,deleteDoc,doc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-import {
-  getAuth,
-  signInWithEmailAndPassword,
-  onAuthStateChanged,
-  signOut
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-
-import {
-  getFirestore,
-  collection,
-  getDocs,
-  addDoc,
-  updateDoc,
-  deleteDoc,
-  doc,
-  serverTimestamp
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-const firebaseConfig = {
-  apiKey: "AIzaSyByHuywhzQVWZJUs43uCQLfrvMEGgV8pMI",
-  authDomain: "gestor-comercial-3bc82.firebaseapp.com",
-  projectId: "gestor-comercial-3bc82",
-  storageBucket: "gestor-comercial-3bc82.firebasestorage.app",
-  messagingSenderId: "455332641464",
-  appId: "1:455332641464:web:2d0eec6733b4d55475124d",
-  measurementId: "G-YJ0Y95ZGD9"
+const firebaseConfig={
+ apiKey:"AIzaSyByHuywhzQVWZJUs43uCQLfrvMEGgV8pMI",
+ authDomain:"gestor-comercial-3bc82.firebaseapp.com",
+ projectId:"gestor-comercial-3bc82",
+ storageBucket:"gestor-comercial-3bc82.firebasestorage.app",
+ messagingSenderId:"455332641464",
+ appId:"1:455332641464:web:2d0eec6733b4d55475124d",
+ measurementId:"G-YJ0Y95ZGD9"
 };
 
-const ADMIN_UID = "khbPevN9g2RtxbJETQS0yXVXWq92";
+const ADMIN_UID="khbPevN9g2RtxbJETQS0yXVXWq92";
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getFirestore(app);
+const $=id=>document.getElementById(id);
 
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
+const configs={
+ clientes:{
+  title:"Clientes",collection:"clientes",
+  fields:[
+   ["nombre","Nombre / Razón social","text",true],
+   ["cuit","CUIT","text"],
+   ["contacto","Persona de contacto","text"],
+   ["telefono","Teléfono","text"],
+   ["email","Correo electrónico","email"],
+   ["localidad","Localidad","text"],
+   ["direccion","Dirección","text"],
+   ["vendedorAsignado","Vendedor asignado","text"],
+   ["observaciones","Observaciones","text"]
+  ],
+  columns:["nombre","cuit","contacto","telefono","localidad","vendedorAsignado"]
+ },
+ productos:{
+  title:"Productos",collection:"productos",
+  fields:[
+   ["codigo","Código","text",true],
+   ["nombre","Nombre del producto","text",true],
+   ["precioCosto","Precio de costo","number",true],
+   ["precioVenta","Precio de venta","number",true]
+  ],
+  columns:["codigo","nombre","precioCosto","precioVenta","ganancia"]
+ },
+ precios:{
+  title:"Costos y precios",collection:"productos",
+  fields:[
+   ["codigo","Código del producto","text",true],
+   ["nombre","Producto","text",true],
+   ["precioCosto","Costo","number",true],
+   ["precioVenta","Precio de venta","number",true]
+  ],
+  columns:["codigo","nombre","precioCosto","precioVenta","ganancia","margen"]
+ },
+ listas:{
+  title:"Listas de precios",collection:"listas",
+  fields:[
+   ["nombre","Nombre de la lista","text",true],
+   ["descripcion","Descripción","text"],
+   ["descuento","Descuento (%)","number"]
+  ],
+  columns:["nombre","descripcion","descuento"]
+ },
+ pedidos:{
+  title:"Pedidos",collection:"pedidos",
+  fields:[
+   ["cliente","Cliente","text",true],
+   ["vendedor","Vendedor","text"],
+   ["detalle","Detalle del pedido","text",true],
+   ["total","Importe total","number",true],
+   ["estado","Estado","select",true,["Pendiente","En preparación","Entregado","Cancelado"]]
+  ],
+  columns:["cliente","vendedor","detalle","total","estado"]
+ },
+ ventas:{
+  title:"Ventas",collection:"ventas",
+  fields:[
+   ["cliente","Cliente","text",true],
+   ["vendedor","Vendedor","text"],
+   ["detalle","Detalle","text",true],
+   ["total","Importe de venta","number",true],
+   ["costoTotal","Costo total","number"],
+   ["fecha","Fecha","date"]
+  ],
+  columns:["cliente","vendedor","detalle","total","costoTotal","ganancia"]
+ },
+ vendedores:{
+  title:"Vendedores",collection:"vendedores",
+  fields:[
+   ["nombre","Nombre del vendedor","text",true],
+   ["email","Correo electrónico","email",true],
+   ["telefono","Teléfono","text"],
+   ["activo","Estado","select",true,["Activo","Inactivo"]]
+  ],
+  columns:["nombre","email","telefono","activo"]
+ }
+};
 
-const productsRef = collection(db, "productos");
-const clientsRef = collection(db, "clientes");
+let currentPage="inicio";
+let editing={};
+let cache={};
 
-const $ = id => document.getElementById(id);
-
-let editingId = null;
-let editingClientId = null;
-let cachedClients = [];
-
-function message(element, text, type = "error") {
-  element.textContent = text;
-  element.className = "status " + type;
+function showMessage(page,text,type="error"){
+ const el=$(page+"-message");
+ if(!el)return;
+ el.textContent=text;
+ el.className="status "+type;
 }
 
-function money(value) {
-  return Number(value || 0).toLocaleString("es-AR", {
-    style: "currency",
-    currency: "ARS"
+function money(v){
+ return Number(v||0).toLocaleString("es-AR",{style:"currency",currency:"ARS"});
+}
+function fmt(key,value,row){
+ if(key==="precioCosto"||key==="precioVenta"||key==="total"||key==="costoTotal"||key==="ganancia")return money(value);
+ if(key==="margen"){
+  const c=Number(row.precioCosto||0),v=Number(row.precioVenta||0);
+  return v?((v-c)/v*100).toFixed(2)+"%":"—";
+ }
+ if(key==="ganancia")return money(Number(row.precioVenta||0)-Number(row.precioCosto||0));
+ return value??"—";
+}
+
+function navigate(page){
+ currentPage=page;
+ document.querySelectorAll(".page").forEach(el=>el.classList.add("hidden"));
+ $("page-"+page).classList.remove("hidden");
+ $("page-title").textContent=page==="inicio"?"Panel principal":configs[page].title;
+ document.querySelectorAll("#menu button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
+ if(page!=="inicio")renderModule(page);
+ if(page==="inicio")refreshDashboard();
+}
+
+$("menu").addEventListener("click",e=>{
+ const b=e.target.closest("button[data-page]");
+ if(b)navigate(b.dataset.page);
+});
+
+$("login-form").addEventListener("submit",async e=>{
+ e.preventDefault();
+ try{
+  await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);
+ }catch(error){
+  const el=$("login-message");
+  el.textContent="No se pudo ingresar. Revisá el correo y la contraseña.";
+  el.className="status error";
+ }
+});
+$("logout").addEventListener("click",()=>signOut(auth));
+
+onAuthStateChanged(auth,user=>{
+ if(!user){
+  $("app").classList.add("hidden");
+  $("login-screen").classList.remove("hidden");
+  return;
+ }
+ if(user.uid!==ADMIN_UID){
+  signOut(auth);
+  $("login-message").textContent="Esta cuenta no tiene permisos de administrador.";
+  $("login-message").className="status error";
+  return;
+ }
+ $("login-screen").classList.add("hidden");
+ $("app").classList.remove("hidden");
+ $("user-email").textContent=user.email||"Administrador";
+ navigate("inicio");
+});
+
+function renderModule(page){
+ const cfg=configs[page],root=$("page-"+page);
+ root.innerHTML=`
+ <div class="module-header">
+  <div><h1>${cfg.title}</h1><p class="subtitle">Administración y registro de ${cfg.title.toLowerCase()}.</p></div>
+  <button class="btn" id="add-${page}">+ Nuevo registro</button>
+ </div>
+ <div id="${page}-message" class="status"></div>
+ <div id="${page}-form-panel" class="panel hidden">
+  <h3 id="${page}-form-title">Nuevo registro</h3>
+  <form id="${page}-form">
+   <div class="grid" id="${page}-fields"></div>
+   <div class="form-actions">
+    <button class="btn" type="submit">Guardar</button>
+    <button class="btn secondary" type="button" id="cancel-${page}">Cancelar</button>
+   </div>
+  </form>
+ </div>
+ <div class="panel">
+  <div class="module-header"><h3>Registros</h3><input class="search" id="${page}-search" placeholder="Buscar..." style="max-width:260px"></div>
+  <div class="table-wrap"><table><thead id="${page}-head"></thead><tbody id="${page}-body"></tbody></table></div>
+ </div>`;
+ buildForm(page);
+ $("add-"+page).addEventListener("click",()=>openForm(page));
+ $("cancel-"+page).addEventListener("click",()=>closeForm(page));
+ $(page+"-form").addEventListener("submit",e=>saveRecord(e,page));
+ $(page+"-search").addEventListener("input",()=>drawTable(page));
+ loadRecords(page);
+}
+
+function buildForm(page){
+ const cfg=configs[page],container=$(page+"-fields");
+ container.innerHTML="";
+ cfg.fields.forEach(([key,label,type,required,options])=>{
+  const wrap=document.createElement("div");wrap.className="field";
+  const lab=document.createElement("label");lab.textContent=label;
+  let input;
+  if(type==="select"){
+   input=document.createElement("select");
+   options.forEach(opt=>{const o=document.createElement("option");o.value=opt;o.textContent=opt;input.appendChild(o)});
+  }else{
+   input=document.createElement("input");input.type=type;
+   if(type==="number"){input.min="0";input.step="0.01"}
+  }
+  input.id=page+"-field-"+key;
+  input.required=!!required;
+  wrap.append(lab,input);container.appendChild(wrap);
+ });
+}
+
+function openForm(page,row=null){
+ editing[page]=row?.id||null;
+ const cfg=configs[page];
+ $(page+"-form").reset();
+ $(page+"-form-title").textContent=row?"Editar registro":"Nuevo registro";
+ cfg.fields.forEach(([key])=>{
+  const input=$(page+"-field-"+key);
+  if(row)input.value=row[key]??"";
+ });
+ $(page+"-form-panel").classList.remove("hidden");
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function closeForm(page){
+ $(page+"-form-panel").classList.add("hidden");
+ editing[page]=null;
+}
+
+async function saveRecord(event,page){
+ event.preventDefault();
+ const cfg=configs[page],data={};
+ cfg.fields.forEach(([key,,type])=>{
+  const value=$(page+"-field-"+key).value.trim();
+  data[key]=type==="number"?(value===""?0:Number(value)):value;
+ });
+ if(page==="productos"||page==="precios"){
+  if(data.precioVenta<data.precioCosto){
+   if(!confirm("El precio de venta es menor al costo. ¿Querés guardar igualmente?"))return;
+  }
+ }
+ try{
+  data.actualizadoEn=serverTimestamp();
+  if(editing[page]){
+   await updateDoc(doc(db,cfg.collection,editing[page]),data);
+   showMessage(page,"Registro actualizado correctamente.","success");
+  }else{
+   data.creadoEn=serverTimestamp();
+   await addDoc(collection(db,cfg.collection),data);
+   showMessage(page,"Registro guardado correctamente.","success");
+  }
+  closeForm(page);
+  await loadRecords(page);
+  refreshDashboard();
+ }catch(error){
+  console.error(error);
+  showMessage(page,"No se pudo guardar. Revisá las reglas de Firestore.");
+ }
+}
+
+async function loadRecords(page){
+ const cfg=configs[page];
+ try{
+  const snapshot=await getDocs(collection(db,cfg.collection));
+  cache[page]=snapshot.docs.map(d=>({id:d.id,...d.data()}));
+  drawTable(page);
+ }catch(error){
+  console.error(error);
+  const body=$(page+"-body");
+  if(body)body.innerHTML=`<tr><td colspan="10">Error al cargar. Revisá los permisos de Firestore.</td></tr>`;
+ }
+}
+
+function drawTable(page){
+ const cfg=configs[page],head=$(page+"-head"),body=$(page+"-body");
+ if(!head||!body)return;
+ head.innerHTML="<tr>"+cfg.columns.map(k=>`<th>${columnName(k,cfg)}</th>`).join("")+"<th>Acciones</th></tr>";
+ body.innerHTML="";
+ const term=($(page+"-search")?.value||"").toLowerCase();
+ const rows=(cache[page]||[]).filter(row=>JSON.stringify(row).toLowerCase().includes(term));
+ if(!rows.length){
+  body.innerHTML=`<tr><td colspan="${cfg.columns.length+1}">No hay registros para mostrar.</td></tr>`;
+  return;
+ }
+ rows.forEach(row=>{
+  const tr=document.createElement("tr");
+  cfg.columns.forEach(key=>{
+   const td=document.createElement("td");
+   let value;
+   if(key==="ganancia"&&page==="productos")value=money(Number(row.precioVenta||0)-Number(row.precioCosto||0));
+   else if(key==="ganancia"&&page==="precios")value=money(Number(row.precioVenta||0)-Number(row.precioCosto||0));
+   else value=fmt(key,row[key],row);
+   td.textContent=value??"—";
+   tr.appendChild(td);
   });
+  const actions=document.createElement("td");actions.className="actions";
+  const edit=document.createElement("button");edit.className="btn";edit.textContent="Editar";
+  edit.addEventListener("click",()=>openForm(page,row));
+  const del=document.createElement("button");del.className="btn danger";del.textContent="Eliminar";
+  del.addEventListener("click",()=>removeRecord(page,row));
+  actions.append(edit,del);tr.appendChild(actions);body.appendChild(tr);
+ });
 }
 
-function showModule(name) {
-  $("dashboard").classList.toggle("hidden", name !== "inicio");
-  $("products-module").classList.toggle("hidden", name !== "productos");
-  $("clients-module").classList.toggle("hidden", name !== "clientes");
-
-  $("page-title").textContent =
-    name === "inicio" ? "Panel principal" :
-    name === "clientes" ? "Clientes" : "Productos";
-
-  document.querySelectorAll(".menu button").forEach(button => {
-    button.classList.toggle("active", button.dataset.module === name);
-  });
-
-  if (name === "productos") loadProducts();
-  if (name === "clientes") loadClients();
+function columnName(key,cfg){
+ const field=cfg.fields.find(f=>f[0]===key);
+ if(field)return field[1];
+ const names={ganancia:"Ganancia",margen:"Margen",precioCosto:"Costo",precioVenta:"Venta",costoTotal:"Costo total",total:"Importe"};
+ return names[key]||key;
 }
 
-document.querySelectorAll(".menu button").forEach(button => {
-  button.addEventListener("click", () => showModule(button.dataset.module));
-});
-
-$("go-products").addEventListener("click", () => showModule("productos"));
-$("go-clients").addEventListener("click", () => showModule("clientes"));
-
-$("login-form").addEventListener("submit", async event => {
-  event.preventDefault();
-
-  try {
-    await signInWithEmailAndPassword(
-      auth,
-      $("email").value.trim(),
-      $("password").value
-    );
-  } catch (error) {
-    message($("login-message"), "No se pudo ingresar. Revisá el correo y la contraseña.");
-  }
-});
-
-$("logout").addEventListener("click", () => signOut(auth));
-
-onAuthStateChanged(auth, user => {
-  if (!user) {
-    $("app").classList.add("hidden");
-    $("login-screen").classList.remove("hidden");
-    return;
-  }
-
-  if (user.uid !== ADMIN_UID) {
-    signOut(auth);
-    message($("login-message"), "Esta cuenta no tiene permisos de administrador.");
-    return;
-  }
-
-  $("login-screen").classList.add("hidden");
-  $("app").classList.remove("hidden");
-  $("user-email").textContent = user.email || "Administrador";
-
-  loadProducts();
-  loadClients();
-});
-
-/* PRODUCTOS */
-
-$("new-product").addEventListener("click", () => {
-  editingId = null;
-  $("product-form").reset();
-  $("form-title").textContent = "Nuevo producto";
-  $("save-product").textContent = "Guardar producto";
-  $("product-form-panel").classList.remove("hidden");
-  $("product-code").focus();
-});
-
-$("cancel-form").addEventListener("click", () => {
-  $("product-form-panel").classList.add("hidden");
-  editingId = null;
-});
-
-$("product-form").addEventListener("submit", async event => {
-  event.preventDefault();
-
-  const code = $("product-code").value.trim();
-  const name = $("product-name").value.trim();
-  const cost = Number($("product-cost").value);
-  const price = Number($("product-price").value);
-
-  if (!code || !name || !Number.isFinite(cost) ||
-      !Number.isFinite(price) || cost < 0 || price < 0) {
-    message($("product-message"), "Completá correctamente todos los campos.");
-    return;
-  }
-
-  const saveButton = $("save-product");
-  saveButton.disabled = true;
-
-  try {
-    const data = {
-      codigo: code,
-      nombre: name,
-      precioCosto: cost,
-      precioVenta: price,
-      actualizadoEn: serverTimestamp()
-    };
-
-    if (editingId) {
-      await updateDoc(doc(db, "productos", editingId), data);
-      message($("product-message"), "Producto actualizado correctamente.", "success");
-    } else {
-      data.creadoEn = serverTimestamp();
-      await addDoc(productsRef, data);
-      message($("product-message"), "Producto guardado correctamente.", "success");
-    }
-
-    $("product-form").reset();
-    $("product-form-panel").classList.add("hidden");
-    editingId = null;
-    await loadProducts();
-
-  } catch (error) {
-    message($("product-message"), "Error al guardar. Revisá las reglas de Firestore.");
-    console.error(error);
-  } finally {
-    saveButton.disabled = false;
-  }
-});
-
-async function loadProducts() {
-  try {
-    const snapshot = await getDocs(productsRef);
-    const list = $("products-list");
-    list.replaceChildren();
-
-    snapshot.forEach(productDoc => {
-      const p = productDoc.data();
-      const cost = Number(p.precioCosto ?? 0);
-      const price = Number(p.precioVenta ?? 0);
-      const row = document.createElement("tr");
-
-      [
-        p.codigo || "",
-        p.nombre || "",
-        money(cost),
-        money(price),
-        money(price - cost)
-      ].forEach(value => {
-        const cell = document.createElement("td");
-        cell.textContent = value;
-        row.appendChild(cell);
-      });
-
-      const actions = document.createElement("td");
-      actions.className = "actions";
-
-      const edit = document.createElement("button");
-      edit.className = "btn";
-      edit.textContent = "Editar";
-      edit.addEventListener("click", () => editProduct(productDoc.id, p));
-
-      const remove = document.createElement("button");
-      remove.className = "btn btn-danger";
-      remove.textContent = "Eliminar";
-      remove.addEventListener("click", () =>
-        removeProduct(productDoc.id, p.nombre || p.codigo)
-      );
-
-      actions.append(edit, remove);
-      row.appendChild(actions);
-      list.appendChild(row);
-    });
-
-    if (snapshot.empty) {
-      const row = document.createElement("tr");
-      const cell = document.createElement("td");
-      cell.colSpan = 6;
-      cell.textContent = "Todavía no hay productos registrados.";
-      row.appendChild(cell);
-      list.appendChild(row);
-    }
-
-    $("total-products").textContent = snapshot.size;
-
-  } catch (error) {
-    $("products-list").innerHTML =
-      "<tr><td colspan='6'>No se pudieron cargar los productos. Revisá las reglas de Firestore.</td></tr>";
-    console.error(error);
-  }
+async function removeRecord(page,row){
+ if(!confirm("¿Confirmás que querés eliminar este registro?"))return;
+ try{
+  await deleteDoc(doc(db,configs[page].collection,row.id));
+  showMessage(page,"Registro eliminado correctamente.","success");
+  await loadRecords(page);
+  refreshDashboard();
+ }catch(error){
+  console.error(error);
+  showMessage(page,"No se pudo eliminar. Revisá los permisos de Firestore.");
+ }
 }
 
-function editProduct(id, p) {
-  editingId = id;
-  $("product-code").value = p.codigo || "";
-  $("product-name").value = p.nombre || "";
-  $("product-cost").value = p.precioCosto ?? 0;
-  $("product-price").value = p.precioVenta ?? 0;
-  $("form-title").textContent = "Editar producto";
-  $("save-product").textContent = "Guardar cambios";
-  $("product-form-panel").classList.remove("hidden");
-  window.scrollTo({ top: 0, behavior: "smooth" });
+async function refreshDashboard(){
+ try{
+  const names=["clientes","productos","pedidos","ventas"];
+  const results=await Promise.all(names.map(name=>getDocs(collection(db,configs[name].collection))));
+  $("count-clientes").textContent=results[0].size;
+  $("count-productos").textContent=results[1].size;
+  $("count-pedidos").textContent=results[2].size;
+  const total=results[3].docs.reduce((sum,d)=>sum+Number(d.data().total||0),0);
+  $("count-ventas").textContent=money(total);
+ }catch(error){console.error("No se pudieron actualizar los indicadores",error)}
 }
-
-async function removeProduct(id, name) {
-  if (!confirm("¿Querés eliminar el producto " + name + "?")) return;
-
-  try {
-    await deleteDoc(doc(db, "productos", id));
-    message($("product-message"), "Producto eliminado correctamente.", "success");
-    await loadProducts();
-  } catch (error) {
-    message($("product-message"), "No se pudo eliminar el producto. Revisá los permisos.");
-    console.error(error);
-  }
-}
-
-/* CLIENTES */
-
-$("new-client").addEventListener("click", () => {
-  editingClientId = null;
-  $("client-form").reset();
-  $("client-form-title").textContent = "Nuevo cliente";
-  $("save-client").textContent = "Guardar cliente";
-  $("client-form-panel").classList.remove("hidden");
-  $("client-name").focus();
-});
-
-$("cancel-client").addEventListener("click", () => {
-  $("client-form-panel").classList.add("hidden");
-  editingClientId = null;
-});
-
-$("client-search").addEventListener("input", renderClients);
-
-$("client-form").addEventListener("submit", async event => {
-  event.preventDefault();
-
-  const data = {
-    nombre: $("client-name").value.trim(),
-    cuit: $("client-cuit").value.trim(),
-    contacto: $("client-contact").value.trim(),
-    telefono: $("client-phone").value.trim(),
-    email: $("client-email").value.trim(),
-    localidad: $("client-city").value.trim(),
-    direccion: $("client-address").value.trim(),
-    vendedorAsignado: $("client-seller").value.trim(),
-    observaciones: $("client-notes").value.trim(),
-    actualizadoEn: serverTimestamp()
-  };
-
-  if (!data.nombre) {
-    message($("client-message"), "Ingresá el nombre o razón social del cliente.");
-    return;
-  }
-
-  $("save-client").disabled = true;
-
-  try {
-    if (editingClientId) {
-      await updateDoc(doc(db, "clientes", editingClientId), data);
-      message($("client-message"), "Cliente actualizado correctamente.", "success");
-    } else {
-      data.creadoEn = serverTimestamp();
-      await addDoc(clientsRef, data);
-      message($("client-message"), "Cliente guardado correctamente.", "success");
-    }
-
-    $("client-form").reset();
-    $("client-form-panel").classList.add("hidden");
-    editingClientId = null;
-    await loadClients();
-
-  } catch (error) {
-    message($("client-message"), "No se pudo guardar el cliente. Revisá las reglas de Firestore.");
-    console.error(error);
-  } finally {
-    $("save-client").disabled = false;
-  }
-});
-
-async function loadClients() {
-  try {
-    const snapshot = await getDocs(clientsRef);
-
-    cachedClients = snapshot.docs.map(d => ({
-      id: d.id,
-      ...d.data()
-    })).sort((a, b) =>
-      String(a.nombre || "").localeCompare(String(b.nombre || ""), "es")
-    );
-
-    renderClients();
-    $("total-clients").textContent = cachedClients.length;
-
-  } catch (error) {
-    $("clients-list").innerHTML =
-      "<tr><td colspan='7'>No se pudieron cargar los clientes. Revisá las reglas de Firestore.</td></tr>";
-    console.error(error);
-  }
-}
-
-function renderClients() {
-  const term = $("client-search").value.trim().toLowerCase();
-  const list = $("clients-list");
-  list.replaceChildren();
-
-  const filtered = cachedClients.filter(c =>
-    [
-      c.nombre,
-      c.cuit,
-      c.telefono,
-      c.contacto,
-      c.localidad
-    ].some(value =>
-      String(value || "").toLowerCase().includes(term)
-    )
-  );
-
-  if (!filtered.length) {
-    const row = document.createElement("tr");
-    const cell = document.createElement("td");
-    cell.colSpan = 7;
-    cell.textContent = cachedClients.length
-      ? "No hay clientes que coincidan con la búsqueda."
-      : "Todavía no hay clientes registrados.";
-    row.appendChild(cell);
-    list.appendChild(row);
-    return;
-  }
-
-  filtered.forEach(c => {
-    const row = document.createElement("tr");
-
-    [
-      c.nombre,
-      c.cuit,
-      c.contacto,
-      c.telefono,
-      c.localidad,
-      c.vendedorAsignado || "Sin asignar"
-    ].forEach(value => {
-      const cell = document.createElement("td");
-      cell.textContent = value || "—";
-      row.appendChild(cell);
-    });
-
-    const actions = document.createElement("td");
-    actions.className = "actions";
-
-    const edit = document.createElement("button");
-    edit.className = "btn";
-    edit.textContent = "Editar";
-    edit.addEventListener("click", () => editClient(c));
-
-    const remove = document.createElement("button");
-    remove.className = "btn btn-danger";
-    remove.textContent = "Eliminar";
-    remove.addEventListener("click", () => removeClient(c.id, c.nombre));
-
-    actions.append(edit, remove);
-    row.appendChild(actions);
-    list.appendChild(row);
-  });
-}
-
-function editClient(c) {
-  editingClientId = c.id;
-
-  $("client-name").value = c.nombre || "";
-  $("client-cuit").value = c.cuit || "";
-  $("client-contact").value = c.contacto || "";
-  $("client-phone").value = c.telefono || "";
-  $("client-email").value = c.email || "";
-  $("client-city").value = c.localidad || "";
-  $("client-address").value = c.direccion || "";
-  $("client-seller").value = c.vendedorAsignado || "";
-  $("client-notes").value = c.observaciones || "";
-
-  $("client-form-title").textContent = "Editar cliente";
-  $("save-client").textContent = "Guardar cambios";
-  $("client-form-panel").classList.remove("hidden");
-
-  window.scrollTo({ top: 0, behavior: "smooth" });
-}
-
-async function removeClient(id, name) {
-  if (!confirm("¿Querés eliminar el cliente " + name + "?")) return;
-
-  try {
-    await deleteDoc(doc(db, "clientes", id));
-    message($("client-message"), "Cliente eliminado correctamente.", "success");
-    await loadClients();
-  } catch (error) {
-    message($("client-message"), "No se pudo eliminar el cliente. Revisá los permisos.");
-    console.error(error);
-  }
-}
-
 </script>
 </body>
 </html>
