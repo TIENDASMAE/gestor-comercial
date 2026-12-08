@@ -209,16 +209,18 @@ const configs={
   ],
   columns:["cliente","vendedor","detalle","total","costoTotal","ganancia"]
  },
- vendedores:{
-  title:"Vendedores",collection:"vendedores",
-  fields:[
-   ["nombre","Nombre del vendedor","text",true],
-   ["email","Correo electrónico","email",true],
-   ["telefono","Teléfono","text"],
-   ["activo","Estado","select",true,["Activo","Inactivo"]]
-  ],
-  columns:["nombre","email","telefono","activo"]
- }
+   vendedores:{
+   title:"Vendedores",collection:"vendedores",
+   fields:[
+    ["nombre","Nombre del vendedor","text",true],
+    ["email","Correo electrónico","email",true],
+    ["telefono","Teléfono","text"],
+    ["uid","UID de Firebase","text"],
+    ["activo","Estado","select",true,["Activo","Inactivo"]]
+   ],
+   columns:["nombre","email","telefono","uid","activo"]
+  }
+
 };
 
 let currentPage="inicio";
