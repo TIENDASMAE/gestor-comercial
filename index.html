@@ -5,856 +5,409 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Gestor Comercial</title>
-
 <style>
-* { box-sizing:border-box; margin:0; padding:0; }
-
-body {
-  font-family:Arial,sans-serif;
-  background:#f3f5f9;
-  color:#202b3c;
-}
-
-.login-screen {
-  min-height:100vh;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  padding:20px;
-}
-
-.login-box {
-  background:white;
-  width:100%;
-  max-width:400px;
-  padding:35px;
-  border-radius:14px;
-  box-shadow:0 5px 25px rgba(0,0,0,.08);
-}
-
-.login-box h1 { margin-bottom:10px; }
-.login-box p { color:#758196; margin-bottom:25px; }
-
-.field { margin-bottom:17px; }
-
-.field label {
-  display:block;
-  margin-bottom:7px;
-  font-size:13px;
-  font-weight:bold;
-}
-
-.field input {
-  width:100%;
-  padding:12px;
-  border:1px solid #d5dce6;
-  border-radius:7px;
-  font-size:15px;
-}
-
-.btn {
-  background:#1976d2;
-  color:white;
-  border:none;
-  padding:11px 17px;
-  border-radius:7px;
-  cursor:pointer;
-}
-
-.btn:hover { background:#125da8; }
-.btn:disabled { opacity:.6; cursor:wait; }
-
-.btn-danger { background:#d32f2f; }
-.btn-danger:hover { background:#a91f1f; }
-
-.btn-secondary { background:#65758b; }
-.btn-secondary:hover { background:#4c5b70; }
-
-.login-box .btn { width:100%; }
-
-#login-error {
-  color:#c62828;
-  font-size:13px;
-  margin-top:15px;
-}
-
-#app { display:none; }
-
-.layout {
-  display:flex;
-  min-height:100vh;
-}
-
-.sidebar {
-  width:245px;
-  background:#172338;
-  color:white;
-  padding:25px 15px;
-  flex-shrink:0;
-}
-
-.logo {
-  font-size:22px;
-  font-weight:bold;
-  padding:10px;
-  margin-bottom:35px;
-}
-
-.logo span { color:#38a3ff; }
-
-.menu-title {
-  font-size:11px;
-  color:#91a0b5;
-  padding:10px;
-  text-transform:uppercase;
-}
-
-.menu button {
-  display:block;
-  width:100%;
-  border:none;
-  background:transparent;
-  color:#d6dfed;
-  padding:14px;
-  text-align:left;
-  font-size:14px;
-  border-radius:7px;
-  cursor:pointer;
-  margin-bottom:5px;
-}
-
-.menu button:hover,
-.menu button.active {
-  background:#294466;
-  color:white;
-}
-
-.main { flex:1; min-width:0; }
-
-.topbar {
-  min-height:70px;
-  background:white;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:15px;
-  padding:12px 30px;
-  border-bottom:1px solid #e6eaf0;
-}
-
-.topbar h2 { font-size:18px; }
-
-.user {
-  font-size:13px;
-  color:#65738a;
-  display:flex;
-  align-items:center;
-  gap:12px;
-}
-
-.content { padding:30px; }
-
-.welcome { margin-bottom:25px; }
-.welcome h1 { font-size:25px; margin-bottom:8px; }
-.welcome p { color:#758196; }
-
-.cards {
-  display:grid;
-  grid-template-columns:repeat(4,1fr);
-  gap:18px;
-  margin-bottom:25px;
-}
-
-.card {
-  background:white;
-  padding:23px;
-  border-radius:12px;
-  box-shadow:0 2px 10px rgba(0,0,0,.04);
-}
-
-.card p {
-  color:#78869a;
-  font-size:13px;
-  margin-bottom:15px;
-}
-
-.card h2 { font-size:26px; }
-
-.panel {
-  background:white;
-  border-radius:12px;
-  padding:25px;
-  box-shadow:0 2px 10px rgba(0,0,0,.04);
-  margin-bottom:20px;
-}
-
-.panel h3 { margin-bottom:15px; }
-
-.module-header {
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:15px;
-  margin-bottom:20px;
-}
-
-.module-header p {
-  color:#758196;
-  margin-top:8px;
-  font-size:14px;
-}
-
-.empty {
-  padding:35px 15px;
-  text-align:center;
-  color:#8995a7;
-  border:1px dashed #d5dce6;
-  border-radius:8px;
-}
-
-.form-grid {
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:16px;
-}
-
-.form-grid .field { margin:0; }
-
-.form-grid input {
-  width:100%;
-  padding:12px;
-  border:1px solid #d5dce6;
-  border-radius:7px;
-  font-size:15px;
-}
-
-.form-actions {
-  display:flex;
-  gap:10px;
-  margin-top:20px;
-}
-
-.calculation {
-  background:#f3f6fa;
-  border-radius:8px;
-  padding:15px;
-  margin-top:17px;
-  display:flex;
-  flex-wrap:wrap;
-  gap:25px;
-}
-
-.calculation strong {
-  display:block;
-  margin-top:5px;
-  font-size:18px;
-}
-
-.table-wrap { overflow-x:auto; }
-
-table {
-  width:100%;
-  border-collapse:collapse;
-  min-width:750px;
-}
-
-th, td {
-  padding:13px 10px;
-  text-align:left;
-  border-bottom:1px solid #e9edf2;
-  font-size:13px;
-}
-
-th {
-  color:#65738a;
-  background:#f7f9fc;
-}
-
-.actions {
-  display:flex;
-  gap:7px;
-}
-
-.actions button {
-  padding:7px 10px;
-  font-size:12px;
-}
-
-.status-message {
-  font-size:14px;
-  margin-top:12px;
-  color:#65738a;
-}
-
-#module-content { display:none; }
-
-@media(max-width:900px) {
-  .cards { grid-template-columns:repeat(2,1fr); }
-}
-
-@media(max-width:600px) {
-  .layout { flex-direction:column; }
-  .sidebar { width:100%; padding:12px; }
-  .logo { margin-bottom:10px; }
-  .menu {
-    display:grid;
-    grid-template-columns:repeat(2,1fr);
-    gap:3px;
-  }
-  .menu-title { display:none; }
-  .menu button { font-size:12px; padding:10px; }
-  .topbar { padding:12px 15px; }
-  .content { padding:15px; }
-  .cards { grid-template-columns:1fr 1fr; gap:10px; }
-  .card { padding:15px; }
-  .card h2 { font-size:20px; }
-  .user { font-size:11px; }
-  .form-grid { grid-template-columns:1fr; }
-  .module-header { align-items:flex-start; }
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#f3f5f9;color:#202b3c}
+.layout{display:flex;min-height:100vh}
+.sidebar{width:245px;background:#172338;color:white;padding:25px 15px;flex-shrink:0}
+.logo{font-size:21px;font-weight:bold;padding:10px;margin-bottom:30px}
+.logo span{color:#38a3ff}
+.menu-title{font-size:11px;color:#91a0b5;padding:10px;text-transform:uppercase}
+.menu button{display:block;width:100%;border:0;background:transparent;color:#d6dfed;padding:14px;text-align:left;font-size:14px;border-radius:7px;cursor:pointer;margin-bottom:5px}
+.menu button:hover,.menu button.active{background:#294466;color:white}
+.main{flex:1;min-width:0}
+.topbar{min-height:65px;background:white;display:flex;align-items:center;justify-content:space-between;padding:12px 30px;border-bottom:1px solid #e6eaf0;gap:15px}
+.user{font-size:13px;color:#65738a}
+.content{padding:30px}
+h1{font-size:25px;margin-bottom:8px}
+.subtitle{color:#758196;margin-bottom:22px}
+.panel,.card{background:white;padding:23px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.04);margin-bottom:20px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-bottom:25px}
+.card p{color:#78869a;font-size:13px;margin-bottom:12px}
+.card h2{font-size:25px}
+.btn{background:#1976d2;color:white;border:0;padding:11px 17px;border-radius:7px;cursor:pointer}
+.btn:hover{background:#125da8}
+.btn-danger{background:#c0392b}
+.btn-secondary{background:#64748b}
+.module-header{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:20px}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.field label{display:block;font-size:13px;margin-bottom:7px;color:#536176}
+.field input{width:100%;padding:12px;border:1px solid #d5dce6;border-radius:7px;font-size:15px}
+.form-actions{display:flex;gap:10px;margin-top:18px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{padding:13px;text-align:left;border-bottom:1px solid #e9edf2;font-size:14px}
+th{color:#65738a;background:#f8fafc}
+.actions{display:flex;gap:7px}
+.status{padding:12px;border-radius:7px;margin-bottom:15px;display:none}
+.status.error{display:block;background:#fee2e2;color:#991b1b}
+.status.success{display:block;background:#dcfce7;color:#166534}
+#login-screen{max-width:420px;margin:70px auto;padding:30px;background:white;border-radius:12px;box-shadow:0 2px 15px #0001}
+#login-screen h1{margin-bottom:10px}
+#login-screen .field{margin-top:18px}
+#login-screen button{margin-top:20px;width:100%}
+.hidden{display:none!important}
+@media(max-width:900px){.cards{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){
+.layout{flex-direction:column}
+.sidebar{width:100%;padding:12px}
+.logo{margin-bottom:10px}
+.menu{display:grid;grid-template-columns:repeat(2,1fr);gap:3px}
+.menu-title{display:none}
+.menu button{font-size:12px;padding:10px}
+.content{padding:15px}
+.topbar{padding:12px 15px}
+.cards{grid-template-columns:1fr 1fr;gap:10px}
+.card{padding:15px}
+.form-grid{grid-template-columns:1fr}
+.module-header{align-items:flex-start;flex-direction:column}
 }
 </style>
 </head>
-
 <body>
 
-<section id="login-screen" class="login-screen">
-  <div class="login-box">
-    <h1>GESTOR<span style="color:#1976d2">COMERCIAL</span></h1>
-    <p>Ingresá con tu cuenta para acceder al sistema.</p>
+<div id="login-screen">
+  <h1>Gestor Comercial</h1>
+  <p class="subtitle">Ingresá con tu cuenta de administrador.</p>
+  <div id="login-message" class="status"></div>
+  <form id="login-form">
+    <div class="field">
+      <label>Correo electrónico</label>
+      <input id="email" type="email" required autocomplete="username">
+    </div>
+    <div class="field">
+      <label>Contraseña</label>
+      <input id="password" type="password" required autocomplete="current-password">
+    </div>
+    <button class="btn" type="submit">Ingresar</button>
+  </form>
+</div>
 
-    <form id="login-form">
-      <div class="field">
-        <label for="email">Correo electrónico</label>
-        <input id="email" type="email" required autocomplete="username">
+<div class="layout hidden" id="app">
+  <aside class="sidebar">
+    <div class="logo">GESTOR<span>COMERCIAL</span></div>
+    <div class="menu-title">Administración</div>
+    <nav class="menu">
+      <button class="active" data-module="inicio">📊 Inicio</button>
+      <button data-module="productos">📦 Productos</button>
+    </nav>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <strong id="page-title">Panel principal</strong>
+      <div class="user">
+        <span id="user-email"></span>
+        <button class="btn" id="logout" style="margin-left:10px">Salir</button>
+      </div>
+    </header>
+    <section class="content">
+      <div id="dashboard">
+        <h1>Bienvenido a tu Gestor Comercial</h1>
+        <p class="subtitle">Administrá tu negocio desde un solo lugar.</p>
+        <div class="cards">
+          <div class="card"><p>Productos registrados</p><h2 id="total-products">0</h2></div>
+          <div class="card"><p>Estado del sistema</p><h2>Activo</h2></div>
+        </div>
+        <div class="panel">
+          <h3>Actividad comercial</h3>
+          <p class="subtitle">Tu sistema está conectado a Firebase.</p>
+          <button class="btn" id="go-products">Ir a productos</button>
+        </div>
       </div>
 
-      <div class="field">
-        <label for="password">Contraseña</label>
-        <input id="password" type="password" required autocomplete="current-password">
+      <div id="products-module" class="hidden">
+        <div class="module-header">
+          <div>
+            <h1>Productos</h1>
+            <p class="subtitle">Administración de códigos, costos y precios de venta.</p>
+          </div>
+          <button class="btn" id="new-product">+ Nuevo producto</button>
+        </div>
+
+        <div id="product-message" class="status"></div>
+
+        <div class="panel hidden" id="product-form-panel">
+          <h3 id="form-title">Nuevo producto</h3>
+          <form id="product-form">
+            <div class="form-grid">
+              <div class="field">
+                <label>Código</label>
+                <input id="product-code" required>
+              </div>
+              <div class="field">
+                <label>Nombre del producto</label>
+                <input id="product-name" required>
+              </div>
+              <div class="field">
+                <label>Precio de costo</label>
+                <input id="product-cost" type="number" min="0" step="0.01" required>
+              </div>
+              <div class="field">
+                <label>Precio de venta</label>
+                <input id="product-price" type="number" min="0" step="0.01" required>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button class="btn" type="submit" id="save-product">Guardar producto</button>
+              <button class="btn btn-secondary" type="button" id="cancel-form">Cancelar</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel">
+          <h3 style="margin-bottom:15px">Listado de productos</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Código</th>
+                  <th>Producto</th>
+                  <th>Costo</th>
+                  <th>Venta</th>
+                  <th>Ganancia</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="products-list">
+                <tr><td colspan="6">Cargando productos...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
-
-      <button class="btn" id="login-button" type="submit">Iniciar sesión</button>
-      <div id="login-error"></div>
-    </form>
-  </div>
-</section>
-
-<div id="app">
-  <div class="layout">
-
-    <aside class="sidebar">
-      <div class="logo">GESTOR<span>COMERCIAL</span></div>
-      <div class="menu-title">Administración</div>
-
-      <nav class="menu">
-        <button class="active" onclick="showModule('inicio',this)">📊 Inicio</button>
-        <button onclick="showModule('clientes',this)">👥 Clientes</button>
-        <button onclick="showModule('productos',this)">📦 Productos</button>
-        <button onclick="showModule('precios',this)">💰 Costos y precios</button>
-        <button onclick="showModule('listas',this)">📋 Listas de precios</button>
-        <button onclick="showModule('pedidos',this)">🛒 Pedidos</button>
-        <button onclick="showModule('ventas',this)">📈 Ventas</button>
-      </nav>
-    </aside>
-
-    <main class="main">
-      <header class="topbar">
-        <h2 id="page-title">Panel principal</h2>
-        <div class="user">
-          <span id="user-email"></span>
-          <button class="btn" onclick="logout()">Salir</button>
-        </div>
-      </header>
-
-      <section class="content">
-
-        <div id="dashboard">
-          <div class="welcome">
-            <h1>Bienvenido a tu Gestor Comercial</h1>
-            <p>Administrá tu negocio desde un solo lugar.</p>
-          </div>
-
-          <div class="cards">
-            <div class="card"><p>Clientes registrados</p><h2>0</h2></div>
-            <div class="card"><p>Productos registrados</p><h2 id="dashboard-products">0</h2></div>
-            <div class="card"><p>Pedidos pendientes</p><h2>0</h2></div>
-            <div class="card"><p>Ventas del mes</p><h2>$ 0</h2></div>
-          </div>
-
-          <div class="panel">
-            <h3>Actividad comercial</h3>
-            <div class="empty">Todavía no hay movimientos registrados.</div>
-          </div>
-
-          <div class="panel">
-            <h3>Accesos rápidos</h3>
-            <p>Clientes · Productos · Precios · Pedidos · Ventas</p>
-          </div>
-        </div>
-
-        <div id="module-content"></div>
-
-      </section>
-    </main>
-  </div>
+    </section>
+  </main>
 </div>
 
 <script type="module">
-import { auth, db } from "./firebase.js";
-
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
-  signInWithEmailAndPassword,
-  onAuthStateChanged,
-  signOut
-} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
-
+  getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
-  collection,
-  addDoc,
-  getDocs,
-  doc,
-  updateDoc,
-  deleteDoc,
-  query,
-  where,
-  serverTimestamp
-} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
+  getFirestore, collection, getDocs, addDoc, updateDoc, deleteDoc,
+  doc, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyByHuywhzQVWZJUs43uCQLfrvMEGgV8pMI",
+  authDomain: "gestor-comercial-3bc82.firebaseapp.com",
+  projectId: "gestor-comercial-3bc82",
+  storageBucket: "gestor-comercial-3bc82.firebasestorage.app",
+  messagingSenderId: "455332641464",
+  appId: "1:455332641464:web:2d0eec6733b4d55475124d",
+  measurementId: "G-YJ0Y95ZGD9"
+};
 
 const ADMIN_UID = "khbPevN9g2RtxbJETQS0yXVXWq92";
 
-const loginScreen = document.getElementById("login-screen");
-const appScreen = document.getElementById("app");
-const loginForm = document.getElementById("login-form");
-const loginError = document.getElementById("login-error");
-const loginButton = document.getElementById("login-button");
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const productsRef = collection(db, "productos");
 
-let productsCache = [];
-let editingProductId = null;
+const $ = id => document.getElementById(id);
+let editingId = null;
 
-loginForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-
-  loginError.textContent = "";
-  loginButton.disabled = true;
-  loginButton.textContent = "Ingresando...";
-
-  const email = document.getElementById("email").value.trim();
-  const password = document.getElementById("password").value;
-
-  try {
-    await signInWithEmailAndPassword(auth, email, password);
-  } catch (error) {
-    loginError.textContent = "No se pudo iniciar sesión. Revisá el correo y la contraseña.";
-    loginButton.disabled = false;
-    loginButton.textContent = "Iniciar sesión";
-  }
-});
-
-onAuthStateChanged(auth, async (user) => {
-  if (!user) {
-    appScreen.style.display = "none";
-    loginScreen.style.display = "flex";
-    loginButton.disabled = false;
-    loginButton.textContent = "Iniciar sesión";
-    return;
-  }
-
-  if (user.uid !== ADMIN_UID) {
-    await signOut(auth);
-    loginError.textContent = "Esta cuenta todavía no tiene permisos para ingresar.";
-    return;
-  }
-
-  loginScreen.style.display = "none";
-  appScreen.style.display = "block";
-  document.getElementById("user-email").textContent = user.email;
-  await loadProducts();
-});
-
-window.logout = async function() {
-  await signOut(auth);
-};
-
-const modules = {
-  clientes: {
-    title:"Clientes",
-    description:"Administración y seguimiento de clientes."
-  },
-  productos: {
-    title:"Productos",
-    description:"Registro de códigos, nombres y precios de productos."
-  },
-  precios: {
-    title:"Costos y precios",
-    description:"Control de costos, precios de venta y márgenes de ganancia."
-  },
-  listas: {
-    title:"Listas de precios",
-    description:"Creación y administración de listas comerciales."
-  },
-  pedidos: {
-    title:"Pedidos",
-    description:"Registro y seguimiento de pedidos de clientes."
-  },
-  ventas: {
-    title:"Ventas",
-    description:"Control de ventas y operaciones comerciales."
-  }
-};
-
-window.showModule = async function(module, button) {
-  const dashboard = document.getElementById("dashboard");
-  const content = document.getElementById("module-content");
-  const title = document.getElementById("page-title");
-
-  document.querySelectorAll(".menu button").forEach(btn => {
-    btn.classList.remove("active");
-  });
-
-  button.classList.add("active");
-
-  if (module === "inicio") {
-    dashboard.style.display = "block";
-    content.style.display = "none";
-    title.textContent = "Panel principal";
-    await loadProducts();
-    return;
-  }
-
-  dashboard.style.display = "none";
-  content.style.display = "block";
-  title.textContent = modules[module].title;
-
-  if (module === "productos") {
-    await renderProducts();
-    return;
-  }
-
-  content.innerHTML = `
-    <div class="module-header">
-      <div>
-        <h1>${modules[module].title}</h1>
-        <p>${modules[module].description}</p>
-      </div>
-    </div>
-    <div class="panel">
-      <div class="empty">
-        Este módulo se configurará en la próxima etapa.
-      </div>
-    </div>
-  `;
-};
-
-function escapeHTML(value) {
-  return String(value ?? "").replace(/[&<>"']/g, character => ({
-    "&":"&amp;",
-    "<":"&lt;",
-    ">":"&gt;",
-    '"':"&quot;",
-    "'":"&#039;"
-  })[character]);
+function message(element, text, type = "error") {
+  element.textContent = text;
+  element.className = "status " + type;
 }
 
 function money(value) {
   return Number(value || 0).toLocaleString("es-AR", {
-    style:"currency",
-    currency:"ARS",
-    minimumFractionDigits:2
+    style: "currency", currency: "ARS"
   });
 }
+
+function showModule(name) {
+  $("dashboard").classList.toggle("hidden", name !== "inicio");
+  $("products-module").classList.toggle("hidden", name !== "productos");
+  $("page-title").textContent = name === "inicio" ? "Panel principal" : "Productos";
+  document.querySelectorAll(".menu button").forEach(button => {
+    button.classList.toggle("active", button.dataset.module === name);
+  });
+  if (name === "productos") loadProducts();
+}
+
+document.querySelectorAll(".menu button").forEach(button => {
+  button.addEventListener("click", () => showModule(button.dataset.module));
+});
+$("go-products").addEventListener("click", () => showModule("productos"));
+
+$("login-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  try {
+    await signInWithEmailAndPassword(auth, $("email").value.trim(), $("password").value);
+  } catch (error) {
+    message($("login-message"), "No se pudo ingresar. Revisá el correo y la contraseña.");
+  }
+});
+
+$("logout").addEventListener("click", () => signOut(auth));
+
+onAuthStateChanged(auth, user => {
+  if (!user) {
+    $("app").classList.add("hidden");
+    $("login-screen").classList.remove("hidden");
+    return;
+  }
+
+  if (user.uid !== ADMIN_UID) {
+    signOut(auth);
+    message($("login-message"), "Esta cuenta no tiene permisos de administrador.");
+    return;
+  }
+
+  $("login-screen").classList.add("hidden");
+  $("app").classList.remove("hidden");
+  $("user-email").textContent = user.email || "Administrador";
+  loadProducts();
+});
+
+$("new-product").addEventListener("click", () => {
+  editingId = null;
+  $("product-form").reset();
+  $("form-title").textContent = "Nuevo producto";
+  $("save-product").textContent = "Guardar producto";
+  $("product-form-panel").classList.remove("hidden");
+  $("product-code").focus();
+});
+
+$("cancel-form").addEventListener("click", () => {
+  $("product-form-panel").classList.add("hidden");
+  editingId = null;
+});
+
+$("product-form").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const code = $("product-code").value.trim();
+  const name = $("product-name").value.trim();
+  const cost = Number($("product-cost").value);
+  const price = Number($("product-price").value);
+
+  if (!code || !name || !Number.isFinite(cost) || !Number.isFinite(price) || cost < 0 || price < 0) {
+    message($("product-message"), "Completá correctamente todos los campos.");
+    return;
+  }
+
+  const saveButton = $("save-product");
+  saveButton.disabled = true;
+
+  try {
+    const data = {
+      codigo: code,
+      nombre: name,
+      precioCosto: cost,
+      precioVenta: price,
+      actualizadoEn: serverTimestamp()
+    };
+
+    if (editingId) {
+      await updateDoc(doc(db, "productos", editingId), data);
+      message($("product-message"), "Producto actualizado correctamente.", "success");
+    } else {
+      data.creadoEn = serverTimestamp();
+      await addDoc(productsRef, data);
+      message($("product-message"), "Producto guardado correctamente.", "success");
+    }
+
+    $("product-form").reset();
+    $("product-form-panel").classList.add("hidden");
+    editingId = null;
+    await loadProducts();
+  } catch (error) {
+    message($("product-message"), "Error al guardar. Revisá las reglas de Firestore y la conexión.");
+    console.error(error);
+  } finally {
+    saveButton.disabled = false;
+  }
+});
 
 async function loadProducts() {
   try {
-    const snapshot = await getDocs(collection(db,"productos"));
-    productsCache = snapshot.docs.map(item => ({
-      id:item.id,
-      ...item.data()
-    }));
+    const snapshot = await getDocs(productsRef);
+    const list = $("products-list");
+    list.replaceChildren();
 
-    document.getElementById("dashboard-products").textContent =
-      productsCache.length;
+    snapshot.forEach(productDoc => {
+      const p = productDoc.data();
+      const cost = Number(p.precioCosto ?? 0);
+      const price = Number(p.precioVenta ?? 0);
+      const row = document.createElement("tr");
 
-  } catch (error) {
-    console.error("Error cargando productos:",error);
-  }
-}
+      [p.codigo || "", p.nombre || "", money(cost), money(price), money(price - cost)].forEach(value => {
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        row.appendChild(cell);
+      });
 
-window.renderProducts = async function() {
-  const content = document.getElementById("module-content");
+      const actions = document.createElement("td");
+      actions.className = "actions";
 
-  content.innerHTML = `
-    <div class="module-header">
-      <div>
-        <h1>Productos</h1>
-        <p>Administrá códigos, descripciones, costos y precios de venta.</p>
-      </div>
-      <button class="btn" id="new-product-button">+ Nuevo producto</button>
-    </div>
+      const edit = document.createElement("button");
+      edit.className = "btn";
+      edit.textContent = "Editar";
+      edit.addEventListener("click", () => editProduct(productDoc.id, p));
 
-    <div class="panel" id="product-form-panel" style="display:none">
-      <h3 id="product-form-title">Nuevo producto</h3>
+      const remove = document.createElement("button");
+      remove.className = "btn btn-danger";
+      remove.textContent = "Eliminar";
+      remove.addEventListener("click", () => removeProduct(productDoc.id, p.nombre || p.codigo));
 
-      <form id="product-form">
-        <div class="form-grid">
-          <div class="field">
-            <label for="product-code">Código del producto</label>
-            <input id="product-code" required maxlength="50">
-          </div>
+      actions.append(edit, remove);
+      row.appendChild(actions);
+      list.appendChild(row);
+    });
 
-          <div class="field">
-            <label for="product-name">Nombre del producto</label>
-            <input id="product-name" required maxlength="150">
-          </div>
-
-          <div class="field">
-            <label for="product-cost">Precio de costo ($)</label>
-            <input id="product-cost" type="number" min="0" step="0.01" required>
-          </div>
-
-          <div class="field">
-            <label for="product-price">Precio de venta ($)</label>
-            <input id="product-price" type="number" min="0" step="0.01" required>
-          </div>
-        </div>
-
-        <div class="calculation">
-          <div>
-            <span>Ganancia por unidad</span>
-            <strong id="calculated-profit">$ 0,00</strong>
-          </div>
-          <div>
-            <span>Margen sobre venta</span>
-            <strong id="calculated-margin">0,00%</strong>
-          </div>
-        </div>
-
-        <div class="form-actions">
-          <button class="btn" type="submit" id="save-product-button">Guardar producto</button>
-          <button class="btn btn-secondary" type="button" id="cancel-product-button">Cancelar</button>
-        </div>
-
-        <p class="status-message" id="product-form-message"></p>
-      </form>
-    </div>
-
-    <div class="panel">
-      <h3>Productos registrados</h3>
-      <div class="table-wrap" id="products-table">
-        <p class="status-message">Cargando productos...</p>
-      </div>
-    </div>
-  `;
-
-  document.getElementById("new-product-button").addEventListener("click", () => {
-    resetProductForm();
-    document.getElementById("product-form-panel").style.display = "block";
-    document.getElementById("product-code").focus();
-  });
-
-  document.getElementById("cancel-product-button").addEventListener("click", resetProductForm);
-
-  document.getElementById("product-cost").addEventListener("input", calculateProfit);
-  document.getElementById("product-price").addEventListener("input", calculateProfit);
-
-  document.getElementById("product-form").addEventListener("submit", saveProduct);
-
-  await loadProducts();
-  drawProductsTable();
-};
-
-function calculateProfit() {
-  const cost = Number(document.getElementById("product-cost").value || 0);
-  const price = Number(document.getElementById("product-price").value || 0);
-
-  const profit = price - cost;
-  const margin = price > 0 ? (profit / price) * 100 : 0;
-
-  document.getElementById("calculated-profit").textContent = money(profit);
-  document.getElementById("calculated-margin").textContent =
-    margin.toFixed(2).replace(".",",") + "%";
-}
-
-function resetProductForm() {
-  const form = document.getElementById("product-form");
-  if (!form) return;
-
-  form.reset();
-  editingProductId = null;
-
-  document.getElementById("product-form-title").textContent = "Nuevo producto";
-  document.getElementById("save-product-button").textContent = "Guardar producto";
-  document.getElementById("product-form-message").textContent = "";
-  document.getElementById("product-form-panel").style.display = "none";
-
-  calculateProfit();
-}
-
-async function saveProduct(event) {
-  event.preventDefault();
-
-  const code = document.getElementById("product-code").value.trim();
-  const name = document.getElementById("product-name").value.trim();
-  const cost = Number(document.getElementById("product-cost").value);
-  const price = Number(document.getElementById("product-price").value);
-
-  const message = document.getElementById("product-form-message");
-  const saveButton = document.getElementById("save-product-button");
-
-  if (!code || !name || !Number.isFinite(cost) || !Number.isFinite(price) ||
-      cost < 0 || price < 0) {
-    message.textContent = "Revisá los datos ingresados.";
-    return;
-  }
-
-  saveButton.disabled = true;
-  saveButton.textContent = "Guardando...";
-  message.textContent = "";
-
-  try {
-    const duplicateQuery = query(
-      collection(db,"productos"),
-      where("codigo","==",code)
-    );
-
-    const duplicateSnapshot = await getDocs(duplicateQuery);
-
-    const duplicate = duplicateSnapshot.docs.some(item =>
-      item.id !== editingProductId
-    );
-
-    if (duplicate) {
-      message.textContent = "Ya existe un producto con ese código.";
-      return;
+    if (snapshot.empty) {
+      const row = document.createElement("tr");
+      const cell = document.createElement("td");
+      cell.colSpan = 6;
+      cell.textContent = "Todavía no hay productos registrados.";
+      row.appendChild(cell);
+      list.appendChild(row);
     }
 
-    const productData = {
-      codigo:code,
-      nombre:name,
-      precioCosto:cost,
-      precioVenta:price,
-      ganancia:price-cost,
-      margen:price > 0 ? ((price-cost)/price)*100 : 0,
-      actualizadoEn:serverTimestamp()
-    };
-
-    if (editingProductId) {
-      await updateDoc(doc(db,"productos",editingProductId),productData);
-    } else {
-      productData.creadoEn = serverTimestamp();
-      await addDoc(collection(db,"productos"),productData);
-    }
-
-    editingProductId = null;
-    await loadProducts();
-    await renderProducts();
-
+    $("total-products").textContent = snapshot.size;
   } catch (error) {
+    $("products-list").textContent = "";
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = 6;
+    cell.textContent = "No se pudieron cargar los productos. Revisá las reglas de Firestore.";
+    row.appendChild(cell);
+    $("products-list").appendChild(row);
     console.error(error);
-    message.textContent = "No se pudo guardar. Revisá la conexión y los permisos.";
-  } finally {
-    saveButton.disabled = false;
-    saveButton.textContent = editingProductId ? "Guardar cambios" : "Guardar producto";
   }
 }
 
-function drawProductsTable() {
-  const container = document.getElementById("products-table");
-
-  if (!productsCache.length) {
-    container.innerHTML = `
-      <div class="empty">Todavía no hay productos registrados.</div>
-    `;
-    return;
-  }
-
-  const sortedProducts = [...productsCache].sort((a,b) =>
-    String(a.codigo || "").localeCompare(String(b.codigo || ""))
-  );
-
-  container.innerHTML = `
-    <table>
-      <thead>
-        <tr>
-          <th>Código</th>
-          <th>Producto</th>
-          <th>Costo</th>
-          <th>Venta</th>
-          <th>Ganancia</th>
-          <th>Margen</th>
-          <th>Acciones</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${sortedProducts.map(product => {
-          const cost = Number(product.precioCosto || 0);
-          const price = Number(product.precioVenta || 0);
-          const profit = price-cost;
-          const margin = price > 0 ? (profit/price)*100 : 0;
-
-          return `
-            <tr>
-              <td>${escapeHTML(product.codigo)}</td>
-              <td>${escapeHTML(product.nombre)}</td>
-              <td>${money(cost)}</td>
-              <td>${money(price)}</td>
-              <td>${money(profit)}</td>
-              <td>${margin.toFixed(2).replace(".",",")}%</td>
-              <td>
-                <div class="actions">
-                  <button class="btn" onclick="editProduct('${product.id}')">Editar</button>
-                  <button class="btn btn-danger" onclick="removeProduct('${product.id}')">Eliminar</button>
-                </div>
-              </td>
-            </tr>
-          `;
-        }).join("")}
-      </tbody>
-    </table>
-  `;
+function editProduct(id, p) {
+  editingId = id;
+  $("product-code").value = p.codigo || "";
+  $("product-name").value = p.nombre || "";
+  $("product-cost").value = p.precioCosto ?? 0;
+  $("product-price").value = p.precioVenta ?? 0;
+  $("form-title").textContent = "Editar producto";
+  $("save-product").textContent = "Guardar cambios";
+  $("product-form-panel").classList.remove("hidden");
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-window.editProduct = function(id) {
-  const product = productsCache.find(item => item.id === id);
-  if (!product) return;
-
-  editingProductId = id;
-
-  document.getElementById("product-form-panel").style.display = "block";
-  document.getElementById("product-form-title").textContent = "Editar producto";
-  document.getElementById("save-product-button").textContent = "Guardar cambios";
-
-  document.getElementById("product-code").value = product.codigo || "";
-  document.getElementById("product-name").value = product.nombre || "";
-  document.getElementById("product-cost").value = product.precioCosto ?? 0;
-  document.getElementById("product-price").value = product.precioVenta ?? 0;
-
-  calculateProfit();
-
-  document.getElementById("product-form-panel").scrollIntoView({
-    behavior:"smooth"
-  });
-};
-
-window.removeProduct = async function(id) {
-  const product = productsCache.find(item => item.id === id);
-  if (!product) return;
-
-  const confirmed = confirm(
-    `¿Querés eliminar el producto ${product.codigo} - ${product.nombre}?`
-  );
-
-  if (!confirmed) return;
+async function removeProduct(id, name) {
+  if (!confirm("¿Querés eliminar el producto " + name + "?")) return;
 
   try {
-    await deleteDoc(doc(db,"productos",id));
+    await deleteDoc(doc(db, "productos", id));
+    message($("product-message"), "Producto eliminado correctamente.", "success");
     await loadProducts();
-    drawProductsTable();
   } catch (error) {
+    message($("product-message"), "No se pudo eliminar el producto. Revisá los permisos.");
     console.error(error);
-    alert("No se pudo eliminar el producto.");
   }
-};
+}
 </script>
-
 </body>
 </html>
