@@ -1,0 +1,412 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestor Comercial</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: #f3f5f9;
+  color: #202b3c;
+}
+
+.layout {
+  display: flex;
+  min-height: 100vh;
+}
+
+.sidebar {
+  width: 245px;
+  background: #172338;
+  color: white;
+  padding: 25px 15px;
+  flex-shrink: 0;
+}
+
+.logo {
+  font-size: 22px;
+  font-weight: bold;
+  padding: 10px;
+  margin-bottom: 35px;
+}
+
+.logo span {
+  color: #38a3ff;
+}
+
+.menu-title {
+  font-size: 11px;
+  color: #91a0b5;
+  padding: 10px;
+  text-transform: uppercase;
+}
+
+.menu button {
+  display: block;
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: #d6dfed;
+  padding: 14px;
+  text-align: left;
+  font-size: 14px;
+  border-radius: 7px;
+  cursor: pointer;
+  margin-bottom: 5px;
+}
+
+.menu button:hover,
+.menu button.active {
+  background: #294466;
+  color: white;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+}
+
+.topbar {
+  height: 70px;
+  background: white;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 30px;
+  border-bottom: 1px solid #e6eaf0;
+}
+
+.topbar h2 {
+  font-size: 18px;
+}
+
+.user {
+  font-size: 13px;
+  color: #65738a;
+}
+
+.content {
+  padding: 30px;
+}
+
+.welcome {
+  margin-bottom: 25px;
+}
+
+.welcome h1 {
+  font-size: 25px;
+  margin-bottom: 8px;
+}
+
+.welcome p {
+  color: #758196;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  margin-bottom: 25px;
+}
+
+.card {
+  background: white;
+  padding: 23px;
+  border-radius: 12px;
+  box-shadow: 0 2px 10px rgba(0,0,0,.04);
+}
+
+.card p {
+  color: #78869a;
+  font-size: 13px;
+  margin-bottom: 15px;
+}
+
+.card h2 {
+  font-size: 26px;
+}
+
+.panel {
+  background: white;
+  border-radius: 12px;
+  padding: 25px;
+  box-shadow: 0 2px 10px rgba(0,0,0,.04);
+  margin-bottom: 20px;
+}
+
+.panel h3 {
+  margin-bottom: 15px;
+}
+
+.panel p {
+  color: #758196;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.module-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.btn {
+  background: #1976d2;
+  color: white;
+  border: none;
+  padding: 12px 18px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.btn:hover {
+  background: #125da8;
+}
+
+.empty {
+  padding: 35px 15px;
+  text-align: center;
+  color: #8995a7;
+  border: 1px dashed #d5dce6;
+  border-radius: 8px;
+}
+
+#module-content {
+  display: none;
+}
+
+@media(max-width: 900px) {
+  .cards {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media(max-width: 600px) {
+  .layout {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    width: 100%;
+    padding: 12px;
+  }
+
+  .logo {
+    margin-bottom: 10px;
+  }
+
+  .menu {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 3px;
+  }
+
+  .menu-title {
+    display: none;
+  }
+
+  .menu button {
+    font-size: 12px;
+    padding: 10px;
+  }
+
+  .topbar {
+    padding: 0 15px;
+  }
+
+  .content {
+    padding: 15px;
+  }
+
+  .cards {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .card {
+    padding: 15px;
+  }
+
+  .card h2 {
+    font-size: 20px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="layout">
+
+  <aside class="sidebar">
+    <div class="logo">GESTOR<span>COMERCIAL</span></div>
+
+    <div class="menu-title">Administración</div>
+
+    <nav class="menu">
+      <button class="active" onclick="showModule('inicio',this)">📊 Inicio</button>
+      <button onclick="showModule('clientes',this)">👥 Clientes</button>
+      <button onclick="showModule('productos',this)">📦 Productos</button>
+      <button onclick="showModule('precios',this)">💰 Costos y precios</button>
+      <button onclick="showModule('listas',this)">📋 Listas de precios</button>
+      <button onclick="showModule('pedidos',this)">🛒 Pedidos</button>
+      <button onclick="showModule('ventas',this)">📈 Ventas</button>
+    </nav>
+  </aside>
+
+  <main class="main">
+
+    <header class="topbar">
+      <h2 id="page-title">Panel principal</h2>
+      <div class="user">Sistema de gestión independiente</div>
+    </header>
+
+    <section class="content">
+
+      <div id="dashboard">
+
+        <div class="welcome">
+          <h1>Bienvenido a tu Gestor Comercial</h1>
+          <p>Administrá tu negocio desde un solo lugar.</p>
+        </div>
+
+        <div class="cards">
+
+          <div class="card">
+            <p>Clientes registrados</p>
+            <h2>0</h2>
+          </div>
+
+          <div class="card">
+            <p>Productos registrados</p>
+            <h2>0</h2>
+          </div>
+
+          <div class="card">
+            <p>Pedidos pendientes</p>
+            <h2>0</h2>
+          </div>
+
+          <div class="card">
+            <p>Ventas del mes</p>
+            <h2>$ 0</h2>
+          </div>
+
+        </div>
+
+        <div class="panel">
+          <h3>Actividad comercial</h3>
+          <div class="empty">
+            Todavía no hay movimientos registrados.
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Accesos rápidos</h3>
+          <p>Clientes · Productos · Precios · Pedidos · Ventas</p>
+        </div>
+
+      </div>
+
+      <div id="module-content"></div>
+
+    </section>
+  </main>
+
+</div>
+
+<script>
+
+const modules = {
+  clientes: {
+    title: "Clientes",
+    description: "Administración y seguimiento de clientes.",
+    button: "Nuevo cliente"
+  },
+  productos: {
+    title: "Productos",
+    description: "Registro de códigos, nombres y precios de productos.",
+    button: "Nuevo producto"
+  },
+  precios: {
+    title: "Costos y precios",
+    description: "Control de costos, precios de venta y márgenes de ganancia.",
+    button: "Calcular precio"
+  },
+  listas: {
+    title: "Listas de precios",
+    description: "Creación y administración de listas comerciales.",
+    button: "Nueva lista"
+  },
+  pedidos: {
+    title: "Pedidos",
+    description: "Registro y seguimiento de pedidos de clientes.",
+    button: "Nuevo pedido"
+  },
+  ventas: {
+    title: "Ventas",
+    description: "Control de ventas y operaciones comerciales.",
+    button: "Registrar venta"
+  }
+};
+
+function showModule(module, button) {
+
+  const dashboard = document.getElementById("dashboard");
+  const content = document.getElementById("module-content");
+  const title = document.getElementById("page-title");
+
+  document.querySelectorAll(".menu button").forEach(btn => {
+    btn.classList.remove("active");
+  });
+
+  button.classList.add("active");
+
+  if(module === "inicio") {
+    dashboard.style.display = "block";
+    content.style.display = "none";
+    title.textContent = "Panel principal";
+    return;
+  }
+
+  const data = modules[module];
+
+  dashboard.style.display = "none";
+  content.style.display = "block";
+  title.textContent = data.title;
+
+  content.innerHTML = `
+    <div class="module-header">
+      <div>
+        <h1>${data.title}</h1>
+        <p style="color:#758196;margin-top:8px">
+          ${data.description}
+        </p>
+      </div>
+      <button class="btn">${data.button}</button>
+    </div>
+
+    <div class="panel">
+      <div class="empty">
+        <h3>${data.title}</h3>
+        <p>Este módulo se configurará en la próxima etapa.</p>
+      </div>
+    </div>
+  `;
+}
+
+</script>
+
+</body>
+</html>
