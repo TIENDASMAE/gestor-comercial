@@ -292,6 +292,7 @@ onAuthStateChanged(auth,user=>{
 });
 
 function renderModule(page){
+ if(page==="listas"){renderPriceList();return;}
  const cfg=configs[page],root=$("page-"+page);
  root.innerHTML=`
  <div class="module-header">
