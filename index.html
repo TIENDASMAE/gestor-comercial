@@ -468,3 +468,262 @@ async function refreshDashboard(){
 </script>
 </body>
 </html>
+
+function escapeHtml(value){
+ return String(value??"").replace(/[&<>"']/g,ch=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[ch]));
+}
+
+async function renderPriceList(){
+ const root=$("page-listas");
+ root.innerHTML=`
+ <div class="module-header">
+  <div>
+   <h1>Lista general de precios</h1>
+   <p class="subtitle">Catálogo actualizado directamente desde los productos guardados.</p>
+  </div>
+  <div class="form-actions" style="margin-top:0">
+   <button class="btn secondary" id="refresh-price-list">Actualizar</button>
+   <button class="btn" id="print-price-list">Descargar PDF / Imprimir</button>
+  </div>
+ </div>
+ <div id="listas-message" class="status"></div>
+ <div class="panel" id="price-list-preview">
+  <div style="text-align:center;padding:8px 0 18px;border-bottom:2px solid #24364d;margin-bottom:18px">
+   <h1 style="letter-spacing:1px">REPARTO DE ALIMENTOS</h1>
+   <p style="color:#64748b;font-size:13px">LISTA GENERAL DE PRECIOS</p>
+   <p id="price-list-date" style="color:#64748b;font-size:12px;margin-top:7px"></p>
+  </div>
+  <p id="price-list-count" class="subtitle">Cargando productos...</p>
+  <div id="price-list-content"></div>
+ </div>`;
+
+ $("refresh-price-list").addEventListener("click",loadPriceList);
+ $("print-price-list").addEventListener("click",printPriceList);
+ await loadPriceList();
+}
+
+async function loadPriceList(){
+ const message=$("listas-message");
+ const content=$("price-list-content");
+ if(!content)return;
+
+ message.className="status";
+ content.innerHTML='<p class="subtitle">Cargando productos...</p>';
+
+ try{
+  const snap=await getDocs(collection(db,"productos"));
+  const all=snap.docs.map(doc=>({id:doc.id,...doc.data()}));
+  cache.productos=all;
+
+  const products=all.filter(p=>
+   String(p.nombre||"").trim() && Number(p.precioVenta)>0
+  ).sort((a,b)=>{
+   const pa=String(a.proveedor||"Sin proveedor");
+   const pb=String(b.proveedor||"Sin proveedor");
+
+   return pa.localeCompare(pb,"es") ||
+    String(a.categoria||"").localeCompare(String(b.categoria||""),"es") ||
+    String(a.nombre||"").localeCompare(String(b.nombre||""),"es");
+  });
+
+  cache.listaGeneral=products;
+
+  const excluded=all.length-products.length;
+
+  $("price-list-date").textContent=
+   "Actualizada: "+new Date().toLocaleDateString("es-AR");
+
+  $("price-list-count").textContent=products.length+
+   " productos publicados"+
+   (excluded?" · "+excluded+" sin precio de venta válido, no incluidos":"");
+
+  if(!products.length){
+   content.innerHTML='<p class="subtitle">Todavía no hay productos con precio de venta cargado.</p>';
+   return;
+  }
+
+  const groups={};
+
+  products.forEach(p=>{
+   const key=String(p.proveedor||"Otros");
+   (groups[key]??=[]).push(p);
+  });
+
+  content.innerHTML=Object.entries(groups).map(([provider,items])=>`
+   <section style="margin:18px 0 24px">
+    <h3 style="padding:9px 11px;background:#eef3f8;border-left:4px solid #1976d2">
+     ${escapeHtml(provider)}
+    </h3>
+    <div class="table-wrap">
+     <table style="min-width:620px">
+      <thead>
+       <tr>
+        <th style="width:105px">Código</th>
+        <th>Descripción</th>
+        <th style="width:190px">Presentación</th>
+        <th style="width:145px;text-align:right">Precio de venta</th>
+       </tr>
+      </thead>
+      <tbody>
+       ${items.map(p=>`
+        <tr>
+         <td>${escapeHtml(p.codigo||p.codigoProveedor||p.codigoAlibue||"—")}</td>
+         <td>
+          <strong>${escapeHtml(p.nombre)}</strong>
+          ${p.categoria?`<div style="font-size:11px;color:#718096;margin-top:3px">${escapeHtml(p.categoria)}</div>`:""}
+         </td>
+         <td>${escapeHtml(p.presentacion||"—")}</td>
+         <td style="text-align:right;font-weight:bold;white-space:nowrap">
+          ${money(p.precioVenta)}
+         </td>
+        </tr>`).join("")}
+      </tbody>
+     </table>
+    </div>
+   </section>`).join("");
+
+ }catch(error){
+  console.error(error);
+  content.innerHTML="";
+  message.textContent="No se pudo cargar la lista desde Firebase. Revisá la conexión e intentá actualizar.";
+  message.className="status error";
+ }
+}
+
+function printPriceList(){
+ const products=cache.listaGeneral||[];
+
+ if(!products.length){
+  showMessage("listas","No hay productos con precio de venta para imprimir.");
+  return;
+ }
+
+ const groups={};
+
+ products.forEach(p=>{
+  const key=String(p.proveedor||"Otros");
+  (groups[key]??=[]).push(p);
+ });
+
+ const date=new Date().toLocaleDateString("es-AR");
+
+ const sections=Object.entries(groups).map(([provider,items])=>`
+  <section class="provider">
+   <h2>${escapeHtml(provider)}</h2>
+   <table>
+    <thead>
+     <tr>
+      <th class="code">Código</th>
+      <th>Descripción</th>
+      <th class="presentation">Presentación</th>
+      <th class="price">Precio de venta</th>
+     </tr>
+    </thead>
+    <tbody>
+     ${items.map(p=>`
+      <tr>
+       <td>${escapeHtml(p.codigo||p.codigoProveedor||p.codigoAlibue||"—")}</td>
+       <td>
+        <strong>${escapeHtml(p.nombre)}</strong>
+        ${p.categoria?`<small>${escapeHtml(p.categoria)}</small>`:""}
+       </td>
+       <td>${escapeHtml(p.presentacion||"—")}</td>
+       <td class="price">${money(p.precioVenta)}</td>
+      </tr>`).join("")}
+    </tbody>
+   </table>
+  </section>`).join("");
+
+ const printWindow=window.open("","_blank");
+
+ if(!printWindow){
+  showMessage("listas","El navegador bloqueó la ventana de impresión. Permití las ventanas emergentes e intentá nuevamente.");
+  return;
+ }
+
+ printWindow.document.write(`
+ <!DOCTYPE html>
+ <html lang="es">
+ <head>
+ <meta charset="UTF-8">
+ <title>Lista general de precios</title>
+ <style>
+ @page{
+  size:A4;
+  margin:14mm 12mm 17mm;
+  @bottom-center{
+   content:"Página " counter(page) " de " counter(pages);
+   font:8px Arial,sans-serif;
+   color:#718096;
+  }
+ }
+ *{box-sizing:border-box}
+ body{
+  font-family:Arial,sans-serif;
+  color:#202b3c;
+  font-size:10px;
+ }
+ header{
+  text-align:center;
+  border-bottom:2px solid #24364d;
+  padding:0 0 12px;
+  margin-bottom:14px;
+ }
+ h1{font-size:22px;letter-spacing:1px;margin:0 0 5px}
+ header p{margin:3px;color:#64748b;font-size:10px}
+ h2{
+  font-size:13px;
+  background:#eef3f8;
+  padding:7px 9px;
+  border-left:4px solid #1976d2;
+  margin:14px 0 7px;
+  break-after:avoid;
+ }
+ table{width:100%;border-collapse:collapse;table-layout:fixed}
+ th,td{
+  padding:6px 7px;
+  border-bottom:1px solid #dfe5ec;
+  text-align:left;
+  vertical-align:top;
+  overflow-wrap:anywhere;
+ }
+ th{background:#f5f7fa;color:#536176;font-size:9px}
+ td{font-size:9px}
+ .code{width:14%}
+ .presentation{width:22%}
+ .price{width:19%;text-align:right;white-space:nowrap}
+ small{display:block;color:#718096;font-size:8px;margin-top:2px}
+ tr{break-inside:avoid}
+ .provider{break-inside:auto}
+ footer{
+  margin-top:18px;
+  padding-top:7px;
+  border-top:1px solid #dfe5ec;
+  text-align:center;
+  color:#718096;
+  font-size:8px;
+ }
+ @media screen{
+  body{max-width:900px;margin:20px auto;padding:20px}
+ }
+ </style>
+ </head>
+ <body>
+  <header>
+   <h1>REPARTO DE ALIMENTOS</h1>
+   <p>LISTA GENERAL DE PRECIOS</p>
+   <p>Actualizada: ${date}</p>
+  </header>
+  ${sections}
+  <footer>REPARTO DE ALIMENTOS · Lista general de precios · ${date}</footer>
+  <script>
+   window.onload=()=>window.print();
+  <\/script>
+ </body>
+ </html>
+ `);
+
+ printWindow.document.close();
+}
