@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Gestor Comercial</title>
+
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Arial,sans-serif;background:#f3f5f9;color:#202b3c}
@@ -64,6 +65,7 @@ th{color:#65738a;background:#f8fafc}
 }
 </style>
 </head>
+
 <body>
 
 <div id="login-screen">
@@ -89,6 +91,7 @@ th{color:#65738a;background:#f8fafc}
     <div class="menu-title">Administración</div>
     <nav class="menu">
       <button class="active" data-module="inicio">📊 Inicio</button>
+      <button data-module="clientes">👥 Clientes</button>
       <button data-module="productos">📦 Productos</button>
     </nav>
   </aside>
@@ -101,21 +104,120 @@ th{color:#65738a;background:#f8fafc}
         <button class="btn" id="logout" style="margin-left:10px">Salir</button>
       </div>
     </header>
+
     <section class="content">
+
       <div id="dashboard">
         <h1>Bienvenido a tu Gestor Comercial</h1>
         <p class="subtitle">Administrá tu negocio desde un solo lugar.</p>
         <div class="cards">
-          <div class="card"><p>Productos registrados</p><h2 id="total-products">0</h2></div>
-          <div class="card"><p>Estado del sistema</p><h2>Activo</h2></div>
+          <div class="card">
+            <p>Clientes registrados</p>
+            <h2 id="total-clients">0</h2>
+          </div>
+          <div class="card">
+            <p>Productos registrados</p>
+            <h2 id="total-products">0</h2>
+          </div>
         </div>
         <div class="panel">
           <h3>Actividad comercial</h3>
           <p class="subtitle">Tu sistema está conectado a Firebase.</p>
+          <button class="btn" id="go-clients">Ir a clientes</button>
           <button class="btn" id="go-products">Ir a productos</button>
         </div>
       </div>
 
+      <!-- MODULO CLIENTES -->
+      <div id="clients-module" class="hidden">
+        <div class="module-header">
+          <div>
+            <h1>Clientes</h1>
+            <p class="subtitle">Administración y seguimiento de clientes.</p>
+          </div>
+          <button class="btn" id="new-client">+ Nuevo cliente</button>
+        </div>
+
+        <div id="client-message" class="status"></div>
+
+        <div class="panel hidden" id="client-form-panel">
+          <h3 id="client-form-title">Nuevo cliente</h3>
+          <form id="client-form">
+            <div class="form-grid">
+              <div class="field">
+                <label>Nombre / Razón social *</label>
+                <input id="client-name" required maxlength="120">
+              </div>
+              <div class="field">
+                <label>CUIT</label>
+                <input id="client-cuit" maxlength="20">
+              </div>
+              <div class="field">
+                <label>Persona de contacto</label>
+                <input id="client-contact" maxlength="100">
+              </div>
+              <div class="field">
+                <label>Teléfono</label>
+                <input id="client-phone" maxlength="40">
+              </div>
+              <div class="field">
+                <label>Correo electrónico</label>
+                <input id="client-email" type="email" maxlength="120">
+              </div>
+              <div class="field">
+                <label>Localidad</label>
+                <input id="client-city" maxlength="100">
+              </div>
+              <div class="field">
+                <label>Dirección</label>
+                <input id="client-address" maxlength="160">
+              </div>
+              <div class="field">
+                <label>Vendedor asignado</label>
+                <input id="client-seller" placeholder="Sin asignar" maxlength="120">
+              </div>
+            </div>
+
+            <div class="field" style="margin-top:15px">
+              <label>Observaciones</label>
+              <input id="client-notes" maxlength="500">
+            </div>
+
+            <div class="form-actions">
+              <button class="btn" type="submit" id="save-client">Guardar cliente</button>
+              <button class="btn btn-secondary" type="button" id="cancel-client">Cancelar</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel">
+          <div class="module-header">
+            <h3>Clientes registrados</h3>
+            <input id="client-search" placeholder="Buscar cliente..." style="max-width:320px;padding:10px;border:1px solid #d5dce6;border-radius:7px">
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Cliente</th>
+                  <th>CUIT</th>
+                  <th>Contacto</th>
+                  <th>Teléfono</th>
+                  <th>Localidad</th>
+                  <th>Vendedor</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="clients-list">
+                <tr><td colspan="7">Cargando clientes...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODULO PRODUCTOS -->
       <div id="products-module" class="hidden">
         <div class="module-header">
           <div>
@@ -176,18 +278,30 @@ th{color:#65738a;background:#f8fafc}
           </div>
         </div>
       </div>
+
     </section>
   </main>
 </div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+
 import {
-  getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut
+  getAuth,
+  signInWithEmailAndPassword,
+  onAuthStateChanged,
+  signOut
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
 import {
-  getFirestore, collection, getDocs, addDoc, updateDoc, deleteDoc,
-  doc, serverTimestamp
+  getFirestore,
+  collection,
+  getDocs,
+  addDoc,
+  updateDoc,
+  deleteDoc,
+  doc,
+  serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -205,10 +319,15 @@ const ADMIN_UID = "khbPevN9g2RtxbJETQS0yXVXWq92";
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+
 const productsRef = collection(db, "productos");
+const clientsRef = collection(db, "clientes");
 
 const $ = id => document.getElementById(id);
+
 let editingId = null;
+let editingClientId = null;
+let cachedClients = [];
 
 function message(element, text, type = "error") {
   element.textContent = text;
@@ -217,29 +336,44 @@ function message(element, text, type = "error") {
 
 function money(value) {
   return Number(value || 0).toLocaleString("es-AR", {
-    style: "currency", currency: "ARS"
+    style: "currency",
+    currency: "ARS"
   });
 }
 
 function showModule(name) {
   $("dashboard").classList.toggle("hidden", name !== "inicio");
   $("products-module").classList.toggle("hidden", name !== "productos");
-  $("page-title").textContent = name === "inicio" ? "Panel principal" : "Productos";
+  $("clients-module").classList.toggle("hidden", name !== "clientes");
+
+  $("page-title").textContent =
+    name === "inicio" ? "Panel principal" :
+    name === "clientes" ? "Clientes" : "Productos";
+
   document.querySelectorAll(".menu button").forEach(button => {
     button.classList.toggle("active", button.dataset.module === name);
   });
+
   if (name === "productos") loadProducts();
+  if (name === "clientes") loadClients();
 }
 
 document.querySelectorAll(".menu button").forEach(button => {
   button.addEventListener("click", () => showModule(button.dataset.module));
 });
+
 $("go-products").addEventListener("click", () => showModule("productos"));
+$("go-clients").addEventListener("click", () => showModule("clientes"));
 
 $("login-form").addEventListener("submit", async event => {
   event.preventDefault();
+
   try {
-    await signInWithEmailAndPassword(auth, $("email").value.trim(), $("password").value);
+    await signInWithEmailAndPassword(
+      auth,
+      $("email").value.trim(),
+      $("password").value
+    );
   } catch (error) {
     message($("login-message"), "No se pudo ingresar. Revisá el correo y la contraseña.");
   }
@@ -263,8 +397,12 @@ onAuthStateChanged(auth, user => {
   $("login-screen").classList.add("hidden");
   $("app").classList.remove("hidden");
   $("user-email").textContent = user.email || "Administrador";
+
   loadProducts();
+  loadClients();
 });
+
+/* PRODUCTOS */
 
 $("new-product").addEventListener("click", () => {
   editingId = null;
@@ -288,7 +426,8 @@ $("product-form").addEventListener("submit", async event => {
   const cost = Number($("product-cost").value);
   const price = Number($("product-price").value);
 
-  if (!code || !name || !Number.isFinite(cost) || !Number.isFinite(price) || cost < 0 || price < 0) {
+  if (!code || !name || !Number.isFinite(cost) ||
+      !Number.isFinite(price) || cost < 0 || price < 0) {
     message($("product-message"), "Completá correctamente todos los campos.");
     return;
   }
@@ -318,8 +457,9 @@ $("product-form").addEventListener("submit", async event => {
     $("product-form-panel").classList.add("hidden");
     editingId = null;
     await loadProducts();
+
   } catch (error) {
-    message($("product-message"), "Error al guardar. Revisá las reglas de Firestore y la conexión.");
+    message($("product-message"), "Error al guardar. Revisá las reglas de Firestore.");
     console.error(error);
   } finally {
     saveButton.disabled = false;
@@ -338,7 +478,13 @@ async function loadProducts() {
       const price = Number(p.precioVenta ?? 0);
       const row = document.createElement("tr");
 
-      [p.codigo || "", p.nombre || "", money(cost), money(price), money(price - cost)].forEach(value => {
+      [
+        p.codigo || "",
+        p.nombre || "",
+        money(cost),
+        money(price),
+        money(price - cost)
+      ].forEach(value => {
         const cell = document.createElement("td");
         cell.textContent = value;
         row.appendChild(cell);
@@ -355,7 +501,9 @@ async function loadProducts() {
       const remove = document.createElement("button");
       remove.className = "btn btn-danger";
       remove.textContent = "Eliminar";
-      remove.addEventListener("click", () => removeProduct(productDoc.id, p.nombre || p.codigo));
+      remove.addEventListener("click", () =>
+        removeProduct(productDoc.id, p.nombre || p.codigo)
+      );
 
       actions.append(edit, remove);
       row.appendChild(actions);
@@ -372,14 +520,10 @@ async function loadProducts() {
     }
 
     $("total-products").textContent = snapshot.size;
+
   } catch (error) {
-    $("products-list").textContent = "";
-    const row = document.createElement("tr");
-    const cell = document.createElement("td");
-    cell.colSpan = 6;
-    cell.textContent = "No se pudieron cargar los productos. Revisá las reglas de Firestore.";
-    row.appendChild(cell);
-    $("products-list").appendChild(row);
+    $("products-list").innerHTML =
+      "<tr><td colspan='6'>No se pudieron cargar los productos. Revisá las reglas de Firestore.</td></tr>";
     console.error(error);
   }
 }
@@ -408,6 +552,189 @@ async function removeProduct(id, name) {
     console.error(error);
   }
 }
+
+/* CLIENTES */
+
+$("new-client").addEventListener("click", () => {
+  editingClientId = null;
+  $("client-form").reset();
+  $("client-form-title").textContent = "Nuevo cliente";
+  $("save-client").textContent = "Guardar cliente";
+  $("client-form-panel").classList.remove("hidden");
+  $("client-name").focus();
+});
+
+$("cancel-client").addEventListener("click", () => {
+  $("client-form-panel").classList.add("hidden");
+  editingClientId = null;
+});
+
+$("client-search").addEventListener("input", renderClients);
+
+$("client-form").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const data = {
+    nombre: $("client-name").value.trim(),
+    cuit: $("client-cuit").value.trim(),
+    contacto: $("client-contact").value.trim(),
+    telefono: $("client-phone").value.trim(),
+    email: $("client-email").value.trim(),
+    localidad: $("client-city").value.trim(),
+    direccion: $("client-address").value.trim(),
+    vendedorAsignado: $("client-seller").value.trim(),
+    observaciones: $("client-notes").value.trim(),
+    actualizadoEn: serverTimestamp()
+  };
+
+  if (!data.nombre) {
+    message($("client-message"), "Ingresá el nombre o razón social del cliente.");
+    return;
+  }
+
+  $("save-client").disabled = true;
+
+  try {
+    if (editingClientId) {
+      await updateDoc(doc(db, "clientes", editingClientId), data);
+      message($("client-message"), "Cliente actualizado correctamente.", "success");
+    } else {
+      data.creadoEn = serverTimestamp();
+      await addDoc(clientsRef, data);
+      message($("client-message"), "Cliente guardado correctamente.", "success");
+    }
+
+    $("client-form").reset();
+    $("client-form-panel").classList.add("hidden");
+    editingClientId = null;
+    await loadClients();
+
+  } catch (error) {
+    message($("client-message"), "No se pudo guardar el cliente. Revisá las reglas de Firestore.");
+    console.error(error);
+  } finally {
+    $("save-client").disabled = false;
+  }
+});
+
+async function loadClients() {
+  try {
+    const snapshot = await getDocs(clientsRef);
+
+    cachedClients = snapshot.docs.map(d => ({
+      id: d.id,
+      ...d.data()
+    })).sort((a, b) =>
+      String(a.nombre || "").localeCompare(String(b.nombre || ""), "es")
+    );
+
+    renderClients();
+    $("total-clients").textContent = cachedClients.length;
+
+  } catch (error) {
+    $("clients-list").innerHTML =
+      "<tr><td colspan='7'>No se pudieron cargar los clientes. Revisá las reglas de Firestore.</td></tr>";
+    console.error(error);
+  }
+}
+
+function renderClients() {
+  const term = $("client-search").value.trim().toLowerCase();
+  const list = $("clients-list");
+  list.replaceChildren();
+
+  const filtered = cachedClients.filter(c =>
+    [
+      c.nombre,
+      c.cuit,
+      c.telefono,
+      c.contacto,
+      c.localidad
+    ].some(value =>
+      String(value || "").toLowerCase().includes(term)
+    )
+  );
+
+  if (!filtered.length) {
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = 7;
+    cell.textContent = cachedClients.length
+      ? "No hay clientes que coincidan con la búsqueda."
+      : "Todavía no hay clientes registrados.";
+    row.appendChild(cell);
+    list.appendChild(row);
+    return;
+  }
+
+  filtered.forEach(c => {
+    const row = document.createElement("tr");
+
+    [
+      c.nombre,
+      c.cuit,
+      c.contacto,
+      c.telefono,
+      c.localidad,
+      c.vendedorAsignado || "Sin asignar"
+    ].forEach(value => {
+      const cell = document.createElement("td");
+      cell.textContent = value || "—";
+      row.appendChild(cell);
+    });
+
+    const actions = document.createElement("td");
+    actions.className = "actions";
+
+    const edit = document.createElement("button");
+    edit.className = "btn";
+    edit.textContent = "Editar";
+    edit.addEventListener("click", () => editClient(c));
+
+    const remove = document.createElement("button");
+    remove.className = "btn btn-danger";
+    remove.textContent = "Eliminar";
+    remove.addEventListener("click", () => removeClient(c.id, c.nombre));
+
+    actions.append(edit, remove);
+    row.appendChild(actions);
+    list.appendChild(row);
+  });
+}
+
+function editClient(c) {
+  editingClientId = c.id;
+
+  $("client-name").value = c.nombre || "";
+  $("client-cuit").value = c.cuit || "";
+  $("client-contact").value = c.contacto || "";
+  $("client-phone").value = c.telefono || "";
+  $("client-email").value = c.email || "";
+  $("client-city").value = c.localidad || "";
+  $("client-address").value = c.direccion || "";
+  $("client-seller").value = c.vendedorAsignado || "";
+  $("client-notes").value = c.observaciones || "";
+
+  $("client-form-title").textContent = "Editar cliente";
+  $("save-client").textContent = "Guardar cambios";
+  $("client-form-panel").classList.remove("hidden");
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+async function removeClient(id, name) {
+  if (!confirm("¿Querés eliminar el cliente " + name + "?")) return;
+
+  try {
+    await deleteDoc(doc(db, "clientes", id));
+    message($("client-message"), "Cliente eliminado correctamente.", "success");
+    await loadClients();
+  } catch (error) {
+    message($("client-message"), "No se pudo eliminar el cliente. Revisá los permisos.");
+    console.error(error);
+  }
+}
+
 </script>
 </body>
 </html>
