@@ -1,79 +1,329 @@
- const title=page==="inicio"?"Panel principal":configs[page]?.title||page;
- $("page-title").textContent=title;
- document.querySelectorAll(".page").forEach(el=>el.classList.add("hidden"));
- $("page-"+page)?.classList.remove("hidden");
- document.querySelectorAll("#menu button").forEach(btn=>btn.classList.toggle("active",btn.dataset.page===page));
- if(page!=="inicio"){
-  if(page==="listas"){renderPriceList();return;}
-  renderModule(page);
-  loadRecords(page);
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gestor Comercial</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#f3f5f9;color:#202b3c}
+button,input,select,textarea{font:inherit}
+.layout{display:flex;min-height:100vh}
+.sidebar{width:245px;background:#172338;color:white;padding:22px 14px;flex-shrink:0}
+.logo{font-size:20px;font-weight:bold;padding:10px;margin-bottom:28px}
+.logo span{color:#38a3ff}
+.menu-title{font-size:11px;color:#91a0b5;padding:10px;text-transform:uppercase}
+.menu button{display:block;width:100%;border:0;background:transparent;color:#d6dfed;padding:13px;border-radius:7px;text-align:left;cursor:pointer;margin-bottom:4px}
+.menu button.active,.menu button:hover{background:#294466;color:white}
+.main{flex:1;min-width:0}
+.topbar{min-height:65px;background:white;display:flex;align-items:center;justify-content:space-between;padding:12px 25px;gap:12px;border-bottom:1px solid #e6eaf0}
+.user{font-size:13px;color:#65738a}
+.content{padding:28px}
+h1{font-size:25px;margin-bottom:7px}
+h3{margin-bottom:14px}
+.subtitle{color:#758196;margin-bottom:20px;line-height:1.5}
+.panel,.card{background:white;padding:22px;border-radius:12px;box-shadow:0 2px 10px #00000008;margin-bottom:20px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:15px;margin-bottom:22px}
+.card p{font-size:13px;color:#78869a;margin-bottom:12px}
+.card h2{font-size:25px}
+.btn{background:#1976d2;color:white;border:0;padding:10px 15px;border-radius:7px;cursor:pointer}
+.btn:hover{background:#125da8}
+.danger{background:#c0392b}
+.secondary{background:#64748b}
+.module-header{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:18px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.field label{display:block;font-size:13px;color:#536176;margin-bottom:6px}
+.field input,.field select,.field textarea,.search{width:100%;padding:11px;border:1px solid #d5dce6;border-radius:7px;background:white}
+.field textarea{min-height:75px}
+.form-actions{display:flex;gap:9px;margin-top:17px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{padding:12px;text-align:left;border-bottom:1px solid #e9edf2;font-size:13px}
+th{background:#f8fafc;color:#65738a}
+.actions{display:flex;gap:6px}
+.actions button{padding:7px 10px;font-size:12px}
+.status{display:none;padding:12px;border-radius:7px;margin-bottom:14px}
+.status.error{display:block;background:#fee2e2;color:#991b1b}
+.status.success{display:block;background:#dcfce7;color:#166534}
+.hidden{display:none!important}
+#login-screen{max-width:420px;margin:70px auto;padding:30px;background:white;border-radius:12px;box-shadow:0 2px 15px #0001}
+#login-screen .field{margin:15px 0}
+#login-screen button{width:100%;margin-top:12px}
+@media(max-width:900px){.cards{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){
+.layout{flex-direction:column}.sidebar{width:100%;padding:12px}
+.logo{margin-bottom:8px}.menu{display:grid;grid-template-columns:repeat(2,1fr);gap:3px}
+.menu-title{display:none}.menu button{font-size:12px;padding:10px}
+.content{padding:14px}.topbar{padding:12px}
+.grid{grid-template-columns:1fr}.cards{gap:9px}
+.card{padding:14px}.module-header{align-items:flex-start;flex-direction:column}
+}
+</style>
+</head>
+<body>
+
+<div id="login-screen">
+<h1>Gestor Comercial</h1>
+<p class="subtitle">Ingresá con tu cuenta de administrador.</p>
+<div id="login-message" class="status"></div>
+<form id="login-form">
+<div class="field"><label>Correo electrónico</label><input id="email" type="email" required autocomplete="username"></div>
+<div class="field"><label>Contraseña</label><input id="password" type="password" required autocomplete="current-password"></div>
+<button class="btn">Ingresar</button>
+</form>
+</div>
+
+<div class="layout hidden" id="app">
+<aside class="sidebar">
+<div class="logo">GESTOR<span>COMERCIAL</span></div>
+<div class="menu-title">Administración</div>
+<nav class="menu" id="menu">
+<button class="active" data-page="inicio">📊 Inicio</button>
+<button data-page="clientes">👥 Clientes</button>
+<button data-page="productos">📦 Productos</button>
+<button data-page="precios">💰 Costos y precios</button>
+<button data-page="listas">📋 Listas de precios</button>
+<button data-page="pedidos">🛒 Pedidos</button>
+<button data-page="ventas">📈 Ventas</button>
+<button data-page="vendedores">👤 Vendedores</button>
+</nav>
+</aside>
+
+<main class="main">
+<header class="topbar">
+<strong id="page-title">Panel principal</strong>
+<div class="user"><span id="user-email"></span> <button class="btn" id="logout">Salir</button></div>
+</header>
+<section class="content">
+
+<div id="page-inicio" class="page">
+<h1>Bienvenido a tu Gestor Comercial</h1>
+<p class="subtitle">Administrá tu negocio desde un solo lugar.</p>
+<div class="cards">
+<div class="card"><p>Clientes registrados</p><h2 id="count-clientes">0</h2></div>
+<div class="card"><p>Productos registrados</p><h2 id="count-productos">0</h2></div>
+<div class="card"><p>Pedidos registrados</p><h2 id="count-pedidos">0</h2></div>
+<div class="card"><p>Ventas registradas</p><h2 id="count-ventas">$ 0</h2></div>
+</div>
+<div class="panel"><h3>Actividad comercial</h3><p class="subtitle">Los indicadores se actualizan con los datos guardados en el sistema.</p></div>
+</div>
+
+<div id="page-clientes" class="page hidden"></div>
+<div id="page-productos" class="page hidden"></div>
+<div id="page-precios" class="page hidden"></div>
+<div id="page-listas" class="page hidden"></div>
+<div id="page-pedidos" class="page hidden"></div>
+<div id="page-ventas" class="page hidden"></div>
+<div id="page-vendedores" class="page hidden"></div>
+
+</section>
+</main>
+</div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,collection,getDocs,addDoc,updateDoc,deleteDoc,doc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig={
+ apiKey:"AIzaSyByHuywhzQVWZJUs43uCQLfrvMEGgV8pMI",
+ authDomain:"gestor-comercial-3bc82.firebaseapp.com",
+ projectId:"gestor-comercial-3bc82",
+ storageBucket:"gestor-comercial-3bc82.firebasestorage.app",
+ messagingSenderId:"455332641464",
+ appId:"1:455332641464:web:2d0eec6733b4d55475124d",
+ measurementId:"G-YJ0Y95ZGD9"
+};
+
+const ADMIN_UID="khbPevN9g2RtxbJETQS0yXVXWq92";
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getFirestore(app);
+const $=id=>document.getElementById(id);
+
+const configs={
+ clientes:{
+  title:"Clientes",collection:"clientes",
+  fields:[
+   ["nombre","Nombre / Razón social","text",true],
+   ["cuit","CUIT","text"],
+   ["contacto","Persona de contacto","text"],
+   ["telefono","Teléfono","text"],
+   ["email","Correo electrónico","email"],
+   ["localidad","Localidad","text"],
+   ["direccion","Dirección","text"],
+   ["vendedorAsignado","Vendedor asignado","text"],
+   ["observaciones","Observaciones","text"]
+  ],
+  columns:["nombre","cuit","contacto","telefono","localidad","vendedorAsignado"]
+ },
+ productos:{
+  title:"Productos",collection:"productos",
+  fields:[
+   ["codigo","Código","text",true],
+   ["nombre","Nombre del producto","text",true],
+   ["precioCosto","Precio de costo","number",true],
+   ["precioVenta","Precio de venta","number",true]
+  ],
+  columns:["codigo","nombre","precioCosto","precioVenta","ganancia"]
+ },
+ precios:{
+  title:"Costos y precios",collection:"productos",
+  fields:[
+   ["codigo","Código del producto","text",true],
+   ["nombre","Producto","text",true],
+   ["precioCosto","Costo","number",true],
+   ["precioVenta","Precio de venta","number",true]
+  ],
+  columns:["codigo","nombre","precioCosto","precioVenta","ganancia","margen"]
+ },
+ listas:{
+  title:"Listas de precios",collection:"listas",
+  fields:[
+   ["nombre","Nombre de la lista","text",true],
+   ["descripcion","Descripción","text"],
+   ["descuento","Descuento (%)","number"]
+  ],
+  columns:["nombre","descripcion","descuento"]
+ },
+ pedidos:{
+  title:"Pedidos",collection:"pedidos",
+  fields:[
+   ["cliente","Cliente","text",true],
+   ["vendedor","Vendedor","text"],
+   ["detalle","Detalle del pedido","text",true],
+   ["total","Importe total","number",true],
+   ["estado","Estado","select",true,["Pendiente","En preparación","Entregado","Cancelado"]]
+  ],
+  columns:["cliente","vendedor","detalle","total","estado"]
+ },
+ ventas:{
+  title:"Ventas",collection:"ventas",
+  fields:[
+   ["cliente","Cliente","text",true],
+   ["vendedor","Vendedor","text"],
+   ["detalle","Detalle","text",true],
+   ["total","Importe de venta","number",true],
+   ["costoTotal","Costo total","number"],
+   ["fecha","Fecha","date"]
+  ],
+  columns:["cliente","vendedor","detalle","total","costoTotal","ganancia"]
+ },
+ vendedores:{
+  title:"Vendedores",collection:"vendedores",
+  fields:[
+   ["nombre","Nombre del vendedor","text",true],
+   ["email","Correo electrónico","email",true],
+   ["telefono","Teléfono","text"],
+   ["activo","Estado","select",true,["Activo","Inactivo"]]
+  ],
+  columns:["nombre","email","telefono","activo"]
  }
+};
+
+let currentPage="inicio";
+let editing={};
+let cache={};
+
+function showMessage(page,text,type="error"){
+ const el=$(page+"-message");
+ if(!el)return;
+ el.textContent=text;
+ el.className="status "+type;
 }
 
-function renderModule(page){
- const cfg=configs[page],container=$("page-"+page);
- container.innerHTML=`
-  <div class="module-header">
-   <div><h1>${cfg.title}</h1><p class="subtitle">Administrá los registros del módulo.</p></div>
-   <button class="btn" id="${page}-new">+ Nuevo registro</button>
-  </div>
-  <div id="${page}-message" class="status"></div>
-  <div class="panel">
-   <input class="search" id="${page}-search" placeholder="Buscar...">
-   <div class="table-wrap" style="margin-top:15px">
-    <table><thead id="${page}-head"></thead><tbody id="${page}-body"></tbody></table>
-   </div>
-  </div>
-  <div class="panel hidden" id="${page}-form-panel">
-   <h3 id="${page}-form-title">Nuevo registro</h3>
-   <form id="${page}-form">
-    <div class="grid" id="${page}-fields"></div>
-    <div class="form-actions">
-     <button class="btn">Guardar</button>
-     <button type="button" class="btn secondary" id="${page}-cancel">Cancelar</button>
-    </div>
-   </form>
-  </div>`;
- buildForm(page);
- $(`${page}-new`).addEventListener("click",()=>openForm(page));
- $(`${page}-cancel`).addEventListener("click",()=>closeForm(page));
- $(`${page}-form`).addEventListener("submit",e=>saveRecord(e,page));
- $(`${page}-search`).addEventListener("input",()=>drawTable(page));
+function money(v){
+ return Number(v||0).toLocaleString("es-AR",{style:"currency",currency:"ARS"});
 }
+function fmt(key,value,row){
+ if(key==="precioCosto"||key==="precioVenta"||key==="total"||key==="costoTotal"||key==="ganancia")return money(value);
+ if(key==="margen"){
+  const c=Number(row.precioCosto||0),v=Number(row.precioVenta||0);
+  return v?((v-c)/v*100).toFixed(2)+"%":"—";
+ }
+ if(key==="ganancia")return money(Number(row.precioVenta||0)-Number(row.precioCosto||0));
+ return value??"—";
+}
+
+function navigate(page){
+ currentPage=page;
+ document.querySelectorAll(".page").forEach(el=>el.classList.add("hidden"));
+ $("page-"+page).classList.remove("hidden");
+ $("page-title").textContent=page==="inicio"?"Panel principal":configs[page].title;
+ document.querySelectorAll("#menu button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
+ if(page==="listas"){
+  renderPriceList();
+  return;
+ }
+ if(page!=="inicio")renderModule(page);
+ if(page==="inicio")refreshDashboard();
+}
+
+$("menu").addEventListener("click",e=>{
+ const b=e.target.closest("button[data-page]");
+ if(b)navigate(b.dataset.page);
+});
+
+$("login-form").addEventListener("submit",async e=>{
+ e.preventDefault();
+ try{
+  await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);
+ }catch(error){
+  const el=$("login-message");
+  el.textContent="No se pudo ingresar. Revisá el correo y la contraseña.";
+  el.className="status error";
+ }
+});
+$("logout").addEventListener("click",()=>signOut(auth));
+
+onAuthStateChanged(auth,user=>{
+ if(!user){
+  $("app").classList.add("hidden");
+  $("login-screen").classList.remove("hidden");
+  return;
+ }
+ if(user.uid!==ADMIN_UID){
+  signOut(auth);
+  $("login-message").textContent="Esta cuenta no tiene permisos de administrador.";
+  $("login-message").className="status error";
+  return;
+ }
+ $("login-screen").classList.add("hidden");
+ $("app").classList.remove("hidden");
+ $("user-email").textContent=user.email||"Administrador";
+ navigate("inicio");
+});
+
 
 function escapeHtml(value){
- return String(value??"").replace(/[&<>"']/g,char=>({
-  "&":"&amp;",
-  "<":"&lt;",
-  ">":"&gt;",
-  '"':"&quot;",
-  "'":"&#39;"
- }[char]));
+ return String(value??"").replace(/[&<>"']/g,ch=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[ch]));
 }
 
 function renderPriceList(){
- const container=$("page-listas");
- container.innerHTML=`
-  <div class="module-header">
-   <div>
-    <h1>Lista general de precios</h1>
-    <p class="subtitle">Precios de venta actualizados directamente desde el catálogo de productos.</p>
-   </div>
-   <div style="display:flex;gap:8px;flex-wrap:wrap">
-    <button class="btn" id="lista-refresh">Actualizar</button>
-    <button class="btn" id="lista-print">Imprimir / Guardar PDF</button>
-   </div>
+ const root=$("page-listas");
+ root.innerHTML=`
+ <div class="module-header">
+  <div>
+   <h1>Lista general de precios</h1>
+   <p class="subtitle">Precios de venta actualizados directamente desde el catálogo de productos.</p>
   </div>
-  <div id="listas-message" class="status"></div>
-  <div class="panel">
-   <div style="text-align:center;border-bottom:2px solid #24364d;padding-bottom:14px;margin-bottom:15px">
-    <h2 style="font-size:23px;letter-spacing:1px">REPARTO DE ALIMENTOS</h2>
-    <p style="color:#64748b;margin-top:5px">LISTA GENERAL DE PRECIOS</p>
-    <p id="lista-date" style="font-size:12px;color:#718096;margin-top:5px"></p>
-   </div>
-   <div id="lista-summary" style="font-size:13px;color:#64748b;margin-bottom:12px"></div>
-   <div id="lista-content"></div>
-  </div>`;
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+   <button class="btn secondary" type="button" id="lista-refresh">Actualizar</button>
+   <button class="btn" type="button" id="lista-print">Descargar PDF / Imprimir</button>
+  </div>
+ </div>
+ <div id="listas-message" class="status"></div>
+ <div class="panel">
+  <div style="text-align:center;border-bottom:2px solid #24364d;padding-bottom:14px;margin-bottom:15px">
+   <h2 style="font-size:23px;letter-spacing:1px">REPARTO DE ALIMENTOS</h2>
+   <p style="color:#64748b;margin-top:5px">LISTA GENERAL DE PRECIOS</p>
+   <p id="lista-date" style="font-size:12px;color:#718096;margin-top:5px"></p>
+  </div>
+  <div id="lista-summary" style="font-size:13px;color:#64748b;margin-bottom:12px"></div>
+  <div id="lista-content"></div>
+ </div>`;
  $("lista-refresh").addEventListener("click",loadPriceList);
  $("lista-print").addEventListener("click",printPriceList);
  loadPriceList();
@@ -84,74 +334,36 @@ async function loadPriceList(){
  const message=$("listas-message");
  const summary=$("lista-summary");
  if(!content)return;
-
- content.innerHTML="<p>Cargando productos...</p>";
+ content.innerHTML='<p class="subtitle">Cargando productos...</p>';
  message.className="status";
  summary.textContent="";
-
  try{
   const snapshot=await getDocs(collection(db,"productos"));
   const all=snapshot.docs.map(d=>({id:d.id,...d.data()}));
-  const products=all.filter(p=>
-   Number(p.precioVenta)>0 &&
-   String(p.nombre||"").trim()!==""
-  ).sort((a,b)=>
-   String(a.proveedor||"Otros").localeCompare(String(b.proveedor||"Otros")) ||
-   String(a.nombre||"").localeCompare(String(b.nombre||""))
-  );
-
+  const products=all.filter(p=>Number(p.precioVenta)>0 && String(p.nombre||"").trim()!=="")
+   .sort((a,b)=>String(a.proveedor||"Otros").localeCompare(String(b.proveedor||"Otros"),"es") || String(a.nombre||"").localeCompare(String(b.nombre||""),"es"));
   cache.listaGeneral=products;
   const excluded=all.length-products.length;
   $("lista-date").textContent="Actualizada: "+new Date().toLocaleString("es-AR");
-  summary.textContent=`${products.length} productos con precio de venta`+
-   (excluded?` · ${excluded} sin precio de venta, no incluidos`:"");
-
-  if(!products.length){
-   content.innerHTML="<p>No hay productos con precio de venta cargados.</p>";
-   return;
-  }
-
+  summary.textContent=products.length+" productos con precio de venta"+(excluded?" · "+excluded+" sin precio de venta, no incluidos":"");
+  if(!products.length){content.innerHTML='<p class="subtitle">No hay productos con precio de venta cargados.</p>';return;}
   const groups={};
-  products.forEach(p=>{
-   const key=String(p.proveedor||"Otros");
-   (groups[key]??=[]).push(p);
-  });
-
+  products.forEach(p=>{const key=String(p.proveedor||"Otros");(groups[key]??=[]).push(p);});
   content.innerHTML=Object.entries(groups).map(([provider,items])=>`
    <section style="margin:18px 0 24px">
-    <h3 style="padding:9px 11px;background:#eef3f8;border-left:4px solid #1976d2">
-     ${escapeHtml(provider)}
-    </h3>
-    <div class="table-wrap">
-     <table style="min-width:620px">
-      <thead>
-       <tr>
-        <th style="width:105px">Código</th>
-        <th>Descripción</th>
-        <th style="width:190px">Presentación</th>
-        <th style="width:145px;text-align:right">Precio de venta</th>
-       </tr>
-      </thead>
-      <tbody>
-       ${items.map(p=>`
-        <tr>
-         <td>${escapeHtml(p.codigo||p.codigoProveedor||p.codigoAlibue||"—")}</td>
-         <td>
-          <strong>${escapeHtml(p.nombre)}</strong>
-          ${p.categoria?`<div style="font-size:11px;color:#718096;margin-top:3px">${escapeHtml(p.categoria)}</div>`:""}
-         </td>
-         <td>${escapeHtml(p.presentacion||"—")}</td>
-         <td style="text-align:right;font-weight:bold;white-space:nowrap">
-          ${money(p.precioVenta)}
-         </td>
-        </tr>`).join("")}
-      </tbody>
-     </table>
-    </div>
+    <h3 style="padding:9px 11px;background:#eef3f8;border-left:4px solid #1976d2">${escapeHtml(provider)}</h3>
+    <div class="table-wrap"><table style="min-width:620px">
+     <thead><tr><th style="width:105px">Código</th><th>Descripción</th><th style="width:190px">Presentación</th><th style="width:145px;text-align:right">Precio de venta</th></tr></thead>
+     <tbody>${items.map(p=>`<tr>
+      <td>${escapeHtml(p.codigo||p.codigoProveedor||p.codigoAlibue||"—")}</td>
+      <td><strong>${escapeHtml(p.nombre)}</strong>${p.categoria?`<div style="font-size:11px;color:#718096;margin-top:3px">${escapeHtml(p.categoria)}</div>`:""}</td>
+      <td>${escapeHtml(p.presentacion||"—")}</td>
+      <td style="text-align:right;font-weight:bold;white-space:nowrap">${money(p.precioVenta)}</td>
+     </tr>`).join("")}</tbody>
+    </table></div>
    </section>`).join("");
-
  }catch(error){
-  console.error(error);
+  console.error("Error al cargar lista de precios:",error);
   content.innerHTML="";
   message.textContent="No se pudo cargar la lista desde Firebase. Revisá la conexión e intentá actualizar.";
   message.className="status error";
@@ -160,139 +372,79 @@ async function loadPriceList(){
 
 function printPriceList(){
  const products=cache.listaGeneral||[];
-
+ const message=$("listas-message");
  if(!products.length){
-  showMessage("listas","No hay productos con precio de venta para imprimir.");
+  if(message){message.textContent="Todavía no hay productos cargados para imprimir. Tocá Actualizar y esperá a que termine.";message.className="status error";}
   return;
  }
-
  const groups={};
-
- products.forEach(p=>{
-  const key=String(p.proveedor||"Otros");
-  (groups[key]??=[]).push(p);
- });
-
+ products.forEach(p=>{const key=String(p.proveedor||"Otros");(groups[key]??=[]).push(p);});
  const date=new Date().toLocaleDateString("es-AR");
-
  const sections=Object.entries(groups).map(([provider,items])=>`
   <section class="provider">
    <h2>${escapeHtml(provider)}</h2>
-   <table>
-    <thead>
-     <tr>
-      <th class="code">Código</th>
-      <th>Descripción</th>
-      <th class="presentation">Presentación</th>
-      <th class="price">Precio de venta</th>
-     </tr>
-    </thead>
-    <tbody>
-     ${items.map(p=>`
-      <tr>
-       <td>${escapeHtml(p.codigo||p.codigoProveedor||p.codigoAlibue||"—")}</td>
-       <td>
-        <strong>${escapeHtml(p.nombre)}</strong>
-        ${p.categoria?`<small>${escapeHtml(p.categoria)}</small>`:""}
-       </td>
-       <td>${escapeHtml(p.presentacion||"—")}</td>
-       <td class="price">${money(p.precioVenta)}</td>
-      </tr>`).join("")}
-    </tbody>
-   </table>
+   <table><thead><tr><th class="code">Código</th><th>Descripción</th><th class="presentation">Presentación</th><th class="price">Precio de venta</th></tr></thead>
+   <tbody>${items.map(p=>`<tr>
+    <td>${escapeHtml(p.codigo||p.codigoProveedor||p.codigoAlibue||"—")}</td>
+    <td><strong>${escapeHtml(p.nombre)}</strong>${p.categoria?`<small>${escapeHtml(p.categoria)}</small>`:""}</td>
+    <td>${escapeHtml(p.presentacion||"—")}</td>
+    <td class="price">${money(p.precioVenta)}</td>
+   </tr>`).join("")}</tbody></table>
   </section>`).join("");
-
- const printWindow=window.open("","_blank");
-
+ // Abrir la ventana de impresión inmediatamente desde el clic del usuario para evitar el bloqueo de ventanas emergentes.
+ const printWindow=window.open("about:blank","_blank");
  if(!printWindow){
-  showMessage("listas","El navegador bloqueó la ventana de impresión. Permití las ventanas emergentes e intentá nuevamente.");
+  if(message){message.textContent="El navegador bloqueó la ventana. Permití las ventanas emergentes para este sitio y volvé a tocar Descargar PDF / Imprimir.";message.className="status error";}
   return;
  }
-
- printWindow.document.write(`
- <!DOCTYPE html>
- <html lang="es">
- <head>
- <meta charset="UTF-8">
- <title>Lista general de precios</title>
+ const html=`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Lista general de precios</title>
  <style>
- @page{
-  size:A4;
-  margin:14mm 12mm 17mm;
-  @bottom-center{
-   content:"Página " counter(page) " de " counter(pages);
-   font:8px Arial,sans-serif;
-   color:#718096;
-  }
- }
- *{box-sizing:border-box}
- body{
-  font-family:Arial,sans-serif;
-  color:#202b3c;
-  font-size:10px;
- }
- header{
-  text-align:center;
-  border-bottom:2px solid #24364d;
-  padding:0 0 12px;
-  margin-bottom:14px;
- }
- h1{font-size:22px;letter-spacing:1px;margin:0 0 5px}
- header p{margin:3px;color:#64748b;font-size:10px}
- h2{
-  font-size:13px;
-  background:#eef3f8;
-  padding:7px 9px;
-  border-left:4px solid #1976d2;
-  margin:14px 0 7px;
-  break-after:avoid;
- }
- table{width:100%;border-collapse:collapse;table-layout:fixed}
- th,td{
-  padding:6px 7px;
-  border-bottom:1px solid #dfe5ec;
-  text-align:left;
-  vertical-align:top;
-  overflow-wrap:anywhere;
- }
- th{background:#f5f7fa;color:#536176;font-size:9px}
- td{font-size:9px}
- .code{width:14%}
- .presentation{width:22%}
- .price{width:19%;text-align:right;white-space:nowrap}
- small{display:block;color:#718096;font-size:8px;margin-top:2px}
- tr{break-inside:avoid}
- .provider{break-inside:auto}
- footer{
-  margin-top:18px;
-  padding-top:7px;
-  border-top:1px solid #dfe5ec;
-  text-align:center;
-  color:#718096;
-  font-size:8px;
- }
- @media screen{
-  body{max-width:900px;margin:20px auto;padding:20px}
- }
- </style>
- </head>
- <body>
-  <header>
-   <h1>REPARTO DE ALIMENTOS</h1>
-   <p>LISTA GENERAL DE PRECIOS</p>
-   <p>Actualizada: ${date}</p>
-  </header>
-  ${sections}
-  <footer>REPARTO DE ALIMENTOS · Lista general de precios · ${date}</footer>
-  <script>
-   window.onload=()=>window.print();
-  <\/script>
- </body>
- </html>
- `);
-
+ @page{size:A4;margin:14mm 12mm 17mm}
+ *{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#202b3c;font-size:10px}
+ header{text-align:center;border-bottom:2px solid #24364d;padding:0 0 12px;margin-bottom:14px}
+ h1{font-size:22px;letter-spacing:1px;margin:0 0 5px}header p{margin:3px;color:#64748b;font-size:10px}
+ h2{font-size:13px;background:#eef3f8;padding:7px 9px;border-left:4px solid #1976d2;margin:14px 0 7px;break-after:avoid}
+ table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{padding:6px 7px;border-bottom:1px solid #dfe5ec;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+ th{background:#f5f7fa;color:#536176;font-size:9px}td{font-size:9px}.code{width:14%}.presentation{width:22%}.price{width:19%;text-align:right;white-space:nowrap}
+ small{display:block;color:#718096;font-size:8px;margin-top:2px}tr{break-inside:avoid}.provider{break-inside:auto}
+ @media screen{body{max-width:900px;margin:20px auto;padding:20px}}
+ </style></head><body><header><h1>REPARTO DE ALIMENTOS</h1><p>LISTA GENERAL DE PRECIOS</p><p>Actualizada: ${date}</p></header>${sections}
+ <script>window.addEventListener('load',()=>{setTimeout(()=>window.print(),300)});<\/script></body></html>`;
+ printWindow.document.open();
+ printWindow.document.write(html);
  printWindow.document.close();
 }
+
+function renderModule(page){
+ const cfg=configs[page],root=$("page-"+page);
+ root.innerHTML=`
+ <div class="module-header">
+  <div><h1>${cfg.title}</h1><p class="subtitle">Administración y registro de ${cfg.title.toLowerCase()}.</p></div>
+  <button class="btn" id="add-${page}">+ Nuevo registro</button>
+ </div>
+ <div id="${page}-message" class="status"></div>
+ <div id="${page}-form-panel" class="panel hidden">
+  <h3 id="${page}-form-title">Nuevo registro</h3>
+  <form id="${page}-form">
+   <div class="grid" id="${page}-fields"></div>
+   <div class="form-actions">
+    <button class="btn" type="submit">Guardar</button>
+    <button class="btn secondary" type="button" id="cancel-${page}">Cancelar</button>
+   </div>
+  </form>
+ </div>
+ <div class="panel">
+  <div class="module-header"><h3>Registros</h3><input class="search" id="${page}-search" placeholder="Buscar..." style="max-width:260px"></div>
+  <div class="table-wrap"><table><thead id="${page}-head"></thead><tbody id="${page}-body"></tbody></table></div>
+ </div>`;
+ buildForm(page);
+ $("add-"+page).addEventListener("click",()=>openForm(page));
+ $("cancel-"+page).addEventListener("click",()=>closeForm(page));
+ $(page+"-form").addEventListener("submit",e=>saveRecord(e,page));
+ $(page+"-search").addEventListener("input",()=>drawTable(page));
+ loadRecords(page);
+}
+
 function buildForm(page){
  const cfg=configs[page],container=$(page+"-fields");
  container.innerHTML="";
@@ -437,44 +589,6 @@ async function refreshDashboard(){
   $("count-ventas").textContent=money(total);
  }catch(error){console.error("No se pudieron actualizar los indicadores",error)}
 }
-
-$("login-form").addEventListener("submit",async e=>{
- e.preventDefault();
- const email=$("email").value.trim();
- const password=$("password").value;
- try{
-  await signInWithEmailAndPassword(auth,email,password);
- }catch(error){
-  $("login-message").textContent="No se pudo iniciar sesión. Revisá el correo y la contraseña.";
-  $("login-message").className="status error";
- }
-});
-
-$("logout").addEventListener("click",()=>signOut(auth));
-
-$("menu").addEventListener("click",e=>{
- const button=e.target.closest("button[data-page]");
- if(button)navigate(button.dataset.page);
-});
-
-onAuthStateChanged(auth,user=>{
- if(user){
-  if(user.uid!==ADMIN_UID){
-   signOut(auth);
-   $("login-message").textContent="Esta cuenta no tiene permiso de administrador.";
-   $("login-message").className="status error";
-   return;
-  }
-  $("login-screen").classList.add("hidden");
-  $("app").classList.remove("hidden");
-  $("user-email").textContent=user.email||"";
-  navigate("inicio");
-  refreshDashboard();
- }else{
-  $("login-screen").classList.remove("hidden");
-  $("app").classList.add("hidden");
- }
-});
 </script>
 </body>
 </html>
