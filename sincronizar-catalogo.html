@@ -1,0 +1,127 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sincronizar catálogo público</title>
+<style>
+body{font-family:Arial;background:#f3f5f9;color:#202b3c;margin:0;padding:25px}
+main{max-width:850px;margin:auto;background:white;padding:25px;border-radius:12px}
+button{padding:12px 18px;border:0;border-radius:7px;background:#1976d2;color:white;cursor:pointer;margin:8px 5px 8px 0}
+button:disabled{opacity:.5;cursor:not-allowed}
+#status{padding:14px;background:#eef2f7;border-radius:7px;margin-top:15px;white-space:pre-wrap}
+.ok{background:#dcfce7!important;color:#166534}
+.err{background:#fee2e2!important;color:#991b1b}
+small{color:#68768b}
+</style>
+</head>
+<body>
+<main>
+<h2>Sincronizar catálogo para vendedores</h2>
+<p>Esta herramienta copia solamente códigos, nombres, categorías, presentaciones y precios de venta. No copia costos ni márgenes.</p>
+
+<div id="login">
+<label>Correo del administrador</label><br>
+<input id="email" type="email"><br><br>
+<label>Contraseña</label><br>
+<input id="password" type="password"><br>
+<button id="loginBtn">Ingresar</button>
+</div>
+
+<p id="status">Verificando sesión...</p>
+<button id="previewBtn" disabled>Revisar productos</button>
+<button id="syncBtn" disabled>Publicar catálogo de venta</button>
+<p id="summary"></p>
+<small>Los productos del catálogo público se actualizarán con los datos comerciales actuales. Los productos que ya no estén en el catálogo original no se borrarán automáticamente.</small>
+</main>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,collection,getDocs,doc,writeBatch} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const config={
+ apiKey:"AIzaSyByHuywhzQVWZJUs43uCQLfrvMEGgV8pMI",
+ authDomain:"gestor-comercial-3bc82.firebaseapp.com",
+ projectId:"gestor-comercial-3bc82",
+ storageBucket:"gestor-comercial-3bc82.firebasestorage.app",
+ messagingSenderId:"455332641464",
+ appId:"1:455332641464:web:2d0eec6733b4d55475124d"
+};
+
+const ADMIN_UID="khbPevN9g2RtxbJETQS0yXVXWq92";
+const app=initializeApp(config);
+const auth=getAuth(app);
+const db=getFirestore(app);
+const $=id=>document.getElementById(id);
+
+let admin=false;
+let products=[];
+
+function status(message,type=""){
+ $("status").textContent=message;
+ $("status").className=type;
+}
+
+onAuthStateChanged(auth,user=>{
+ admin=!!user&&user.uid===ADMIN_UID;
+ $("login").style.display=admin?"none":"block";
+ $("previewBtn").disabled=!admin;
+ status(admin?"Administrador verificado. Podés revisar el catálogo.":"Ingresá con la cuenta administradora.");
+});
+
+$("loginBtn").onclick=async()=>{
+ try{
+  await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);
+ }catch(e){
+  status("No se pudo ingresar. Revisá el correo y la contraseña.","err");
+ }
+};
+
+$("previewBtn").onclick=async()=>{
+ if(!admin)return;
+ try{
+  status("Consultando productos...");
+  const snap=await getDocs(collection(db,"productos"));
+  products=snap.docs.map(d=>({id:d.id,data:d.data()}));
+  $("summary").textContent="Productos encontrados: "+products.length;
+  $("syncBtn").disabled=products.length===0;
+  status("Revisión terminada. Todavía no se modificó ningún dato.","ok");
+ }catch(e){
+  status("Error al consultar productos: "+e.message,"err");
+ }
+};
+
+$("syncBtn").onclick=async()=>{
+ if(!admin||!products.length)return;
+ $("syncBtn").disabled=true;
+ try{
+  let count=0;
+  for(let i=0;i<products.length;i+=400){
+   const batch=writeBatch(db);
+   products.slice(i,i+400).forEach(({id,data})=>{
+    const publico={
+     codigo:data.codigo||"",
+     codigoProveedor:data.codigoProveedor||"",
+     codigoAlibue:data.codigoAlibue||"",
+     categoria:data.categoria||"",
+     nombre:data.nombre||"",
+     presentacion:data.presentacion||"",
+     precioVenta:data.precioVenta??null
+    };
+    batch.set(doc(db,"catalogo_publico",id),publico);
+    count++;
+   });
+   await batch.commit();
+  }
+  $("summary").textContent="Productos publicados: "+count;
+  status("Catálogo público actualizado correctamente. No se copiaron costos ni márgenes.","ok");
+ }catch(e){
+  status("No se pudo completar la publicación: "+e.message,"err");
+  $("syncBtn").disabled=false;
+ }
+};
+</script>
+</body>
+</html>
