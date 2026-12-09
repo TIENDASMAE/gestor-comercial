@@ -516,7 +516,6 @@ async function saveRecord(event,page){
    }
 
    const productData={...previous,...data};
-
    const publicData={
     codigo:productData.codigo||"",
     codigoProveedor:productData.codigoProveedor||"",
@@ -526,27 +525,7 @@ async function saveRecord(event,page){
     presentacion:productData.presentacion||"",
     precioVenta:productData.precioVenta??null
    };
-   batch.set(productRef,productData,{merge:true});
-   batch.set(doc(db,"catalogo_publico",productRef.id),publicData,{merge:true});
-   await batch.commit();
 
-  }else if(editing[page]){
-   await updateDoc(doc(db,cfg.collection,editing[page]),data);
-  }else{
-   data.creadoEn=serverTimestamp();
-   await addDoc(collection(db,cfg.collection),data);
-  }
-
-  showMessage(page,"Registro guardado y catálogo actualizado correctamente.","success");
-  closeForm(page);
-  await loadRecords(page);
-  refreshDashboard();
-
- }catch(error){
-  console.error(error);
-  showMessage(page,"No se pudo guardar. Revisá las reglas de Firestore.");
- }
-}
    batch.set(productRef,productData,{merge:true});
    batch.set(doc(db,"catalogo_publico",productRef.id),publicData,{merge:true});
    await batch.commit();
