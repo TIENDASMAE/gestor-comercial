@@ -292,7 +292,7 @@ onAuthStateChanged(auth,async u=>{
 
   const loadedProfile=s.data();
 
-  if(loadedProfile.rol!=="vendedor"||loadedProfile.activo!==true){
+  if(String(loadedProfile.rol||"").trim().toLowerCase()!=="vendedor"||loadedProfile.activo!==true){
    await signOut(auth);
    $("loginMsg").className="error";
    $("loginMsg").textContent="La autenticación fue correcta, pero el perfil no tiene rol vendedor y activo=true.";
