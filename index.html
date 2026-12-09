@@ -853,7 +853,7 @@ async function loadProfitReport(){
    if(p.cost!==null){cost+=p.cost;profit+=p.profit;knownCount++;bySeller[seller].cost+=p.cost;bySeller[seller].profit+=p.profit;bySeller[seller].known++;}
    return `<tr><td>${escapeHtml(s.fecha||"—")}</td><td>${escapeHtml(s.numero||"—")}</td><td>${escapeHtml(s.cliente||"—")}</td><td>${escapeHtml(seller)}</td><td>${money(r)}</td><td>${p.cost===null?"Sin datos":money(p.cost)}</td><td>${p.profit===null?"Sin datos":money(p.profit)}</td><td>${p.estimated?"Estimada":"Costo guardado"}</td></tr>`;
   }).join("")||'<tr><td colspan="8">No hay ventas en este período.</td></tr>';
-  $("profit-sellers").innerHTML=Object.entries(bySeller).map(([name,v])=>`<tr><td>${escapeHtml(name)}</td><td>${v.count}</td><td>${money(v.sales)}</td><td>${v.known?money(v.cost):"Sin datos"}</td><td>${v.known?money(v.profit):"Sin datos"}</td></tr>`).join("")||"<tr><td colspan="5">No hay ventas en este período.</td></tr>";
+  $("profit-sellers").innerHTML=Object.entries(bySeller).map(([name,v])=>`<tr><td>${escapeHtml(name)}</td><td>${v.count}</td><td>${money(v.sales)}</td><td>${v.known?money(v.cost):"Sin datos"}</td><td>${v.known?money(v.profit):"Sin datos"}</td></tr>`).join("")||'<tr><td colspan="5">No hay ventas en este período.</td></tr>';
   $("profit-sales").textContent=money(revenue);$("profit-costs").textContent=money(cost);
   $("profit-total").textContent=knownCount?money(profit):"Sin datos";$("profit-count").textContent=filtered.length;
   $("profit-message").textContent=filtered.length&&!knownCount?"Hay ventas, pero no se encontró información de costos para calcular la ganancia.":"";
