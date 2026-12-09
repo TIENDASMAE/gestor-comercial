@@ -14,8 +14,7 @@
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import{getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import{getFirestore,collection,getDocs,doc,getDoc,addDoc,setDoc,serverTimestamp,query,where}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-const cfg={apiKey:"AIzaSyByHuywhzQVWZJUs43uCQLfrvMEGgV8pMI",authDomain:"gestor-comercial-3bc82.firebaseapp.com",projectId:"gestor-comercial-3bc82",storageBucket:"gestor-comercial-3bc82.firebasestorage.app",messagingSenderId:"455332641464",appId:"1:455332641464:web:2d0eec6733b4d55475124d",measurementId:"G-YJ0Y95ZGD9"};
+import{getFirestore,collection,getDocs,doc,getDoc,addDoc,setDoc,serverTimestamp,query,where,onSnapshot}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";const cfg={apiKey:"AIzaSyByHuywhzQVWZJUs43uCQLfrvMEGgV8pMI",authDomain:"gestor-comercial-3bc82.firebaseapp.com",projectId:"gestor-comercial-3bc82",storageBucket:"gestor-comercial-3bc82.firebasestorage.app",messagingSenderId:"455332641464",appId:"1:455332641464:web:2d0eec6733b4d55475124d",measurementId:"G-YJ0Y95ZGD9"};
 const app0=initializeApp(cfg),auth=getAuth(app0),db=getFirestore(app0),$=x=>document.getElementById(x);let profile={},clients=[],products=[],orders=[],quotes=[],sales=[];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=n=>Number(n||0).toLocaleString("es-AR",{style:"currency",currency:"ARS"});
@@ -27,7 +26,26 @@ document.querySelector("nav").onclick=e=>{let b=e.target.closest("[data-tab]");i
 onAuthStateChanged(auth,async u=>{if(!u){$("app").classList.add("hidden");$("login").classList.remove("hidden");return}try{let s=await getDoc(doc(db,"usuarios",u.uid));profile=s.exists()?s.data():{};if(profile.rol!=="vendedor"||profile.activo!==true){await signOut(auth);$("loginMsg").textContent="Cuenta sin permisos de vendedor.";return}$("login").classList.add("hidden");$("app").classList.remove("hidden");$("who").textContent=seller();await Promise.all([loadClients(),loadProducts(),loadOrders(),loadQuotes(),loadSales()]);$("clientes").classList.remove("hidden");buildEditor("quoteEditor","quote");buildEditor("saleEditor","sale")}catch(e){$("msg").textContent="No se pudo validar el perfil o cargar los datos. "+(e.code||"")}});
 
 async function loadClients(){let s=await getDocs(collection(db,"clientes"));clients=s.docs.map(d=>({...d.data(),_id:d.id}));drawClients()}
-async function loadProducts(){let s=await getDocs(collection(db,"catalogo_publico"));products=s.docs.map(d=>({...d.data(),_id:d.id})).filter(x=>Number(x.precioVenta)>0);drawProducts()}
+let productsUnsubscribe=null;
+
+function loadProducts(){
+ if(productsUnsubscribe)productsUnsubscribe();
+
+ productsUnsubscribe=onSnapshot(
+  collection(db,"catalogo_publico"),
+  snapshot=>{
+   products=snapshot.docs
+    .map(d=>({...d.data(),_id:d.id}))
+    .filter(x=>Number(x.precioVenta)>0);
+
+   drawProducts();
+  },
+  error=>{
+   console.error("Error actualizando catálogo:",error);
+   $("msg").textContent="No se pudo actualizar el catálogo. Revisá la conexión.";
+  }
+ );
+}
 async function loadOrders(){let s=await getDocs(collection(db,"pedidos"));orders=s.docs.map(d=>d.data());drawOrders()}
 async function loadQuotes(){let u=auth.currentUser;if(!u)return;let s=await getDocs(query(collection(db,"presupuestos"),where("creadoPor","==",u.uid)));quotes=s.docs.map(d=>({...d.data(),_id:d.id})).sort((a,b)=>(b.fechaMs||0)-(a.fechaMs||0));drawQuotes()}
 async function loadSales(){let u=auth.currentUser;if(!u)return;let s=await getDocs(query(collection(db,"ventas"),where("creadoPor","==",u.uid)));sales=s.docs.map(d=>({...d.data(),_id:d.id})).sort((a,b)=>(b.fechaMs||0)-(a.fechaMs||0));drawSales()}
