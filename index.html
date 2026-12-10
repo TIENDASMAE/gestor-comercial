@@ -57,6 +57,16 @@ th{background:#f8fafc;color:#65738a}
 .content{padding:14px}.topbar{padding:12px}
 .grid{grid-template-columns:1fr}.cards{gap:9px}
 .card{padding:14px}.module-header{align-items:flex-start;flex-direction:column}
+#page-ventas .table-wrap{overflow:visible}
+#page-ventas table{min-width:0;width:100%;border-collapse:separate;border-spacing:0 10px}
+#page-ventas thead{display:none}
+#page-ventas #sale-lines tr{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px;border:1px solid #e2e8f0;border-radius:10px;background:#fff}
+#page-ventas #sale-lines td{display:block;padding:3px;border:0;min-width:0}
+#page-ventas #sale-lines td:first-child{grid-column:1/-1}
+#page-ventas #sale-lines input{width:100%!important;min-width:0!important}
+#page-ventas #sale-lines button{width:100%}
+#page-ventas .form-actions{flex-direction:column}
+#page-ventas .form-actions button{width:100%}
 }
 </style>
 </head>
@@ -684,7 +694,8 @@ function renderAdminSales(){
    <div class="field"><label>Observaciones</label><input id="sale-notes" placeholder="Opcional"></div>
   </div>
   <div class="module-header" style="margin-top:22px"><h3>Productos</h3><button class="btn" id="sale-add-line" type="button">+ Agregar producto</button></div>
-  <div class="table-wrap"><table style="min-width:760px"><thead><tr><th>Producto</th><th style="width:100px">Cantidad</th><th style="width:150px">Precio unitario</th><th style="width:140px">Subtotal</th><th></th></tr></thead><tbody id="sale-lines"></tbody></table></div>
+  <datalist id="sale-product-options"></datalist>
+  <div class="table-wrap"><table style="min-width:760px"><thead><tr><th>Buscar / Producto</th><th style="width:100px">Cantidad</th><th style="width:150px">Precio unitario</th><th style="width:140px">Subtotal</th><th></th></tr></thead><tbody id="sale-lines"></tbody></table></div>
   <div class="grid" style="max-width:650px;margin:20px 0 0 auto">
    <div class="field"><label>Descuento (%)</label><input id="sale-discount" type="number" min="0" max="100" step="0.01" value="0"></div>
    <div class="field"><label>Subtotal</label><input id="sale-subtotal" readonly></div>
@@ -722,20 +733,67 @@ function addAdminSaleLine(){
  adminSaleLines.push({productoId:"",cantidad:1,precioVenta:0});
  drawAdminSaleLines();
 }
+function saleNumber(value){
+ const raw=String(value??"").trim();
+ const normalized=raw.includes(",")?raw.replace(/\./g,"").replace(",","."):raw;
+ const n=Number(normalized);
+ return Number.isFinite(n)?n:0;
+}
 function drawAdminSaleLines(){
  const body=$("sale-lines");if(!body)return;
- body.innerHTML=adminSaleLines.map((line,i)=>`<tr>
- <td><select data-line-product="${i}" style="min-width:250px;padding:9px;border:1px solid #d5dce6;border-radius:6px"><option value="">Seleccionar producto</option>${adminProducts.map(p=>`<option value="${escapeHtml(p.id)}" ${p.id===line.productoId?"selected":""}>${escapeHtml(p.codigo||"")} ${escapeHtml(p.nombre||"")}</option>`).join("")}</select></td>
- <td><input data-line-qty="${i}" type="number" min="0.01" step="0.01" value="${line.cantidad}" style="width:85px;padding:9px"></td>
- <td><input data-line-price="${i}" type="number" min="0" step="0.01" value="${line.precioVenta}" style="width:130px;padding:9px"></td>
- <td>${money(line.cantidad*line.precioVenta)}</td><td><button class="btn danger" data-line-remove="${i}" type="button">Quitar</button></td></tr>`).join("");
- body.querySelectorAll("[data-line-product]").forEach(el=>el.addEventListener("change",e=>{
-  const i=Number(e.target.dataset.lineProduct),p=adminProducts.find(x=>x.id===e.target.value);
-  adminSaleLines[i].productoId=e.target.value;adminSaleLines[i].precioVenta=Number(p?.precioVenta||0);drawAdminSaleLines();updateAdminSaleTotals();
+ const options=$("sale-product-options");
+ if(options)options.innerHTML=adminProducts.map(p=>
+  `<option value="${escapeHtml((p.codigo?p.codigo+" - ":"")+(p.nombre||""))}"></option>`
+ ).join("");
+ body.innerHTML=adminSaleLines.map((line,i)=>{
+  const p=adminProducts.find(x=>x.id===line.productoId);
+  const label=p?((p.codigo?p.codigo+" - ":"")+(p.nombre||"")):"";
+  return `<tr>
+   <td><input data-line-product="${i}" type="search" list="sale-product-options" autocomplete="off" placeholder="Escribí código o nombre..." value="${escapeHtml(label)}" style="width:100%;min-width:250px;padding:9px;border:1px solid #d5dce6;border-radius:6px"></td>
+   <td><input data-line-qty="${i}" type="text" inputmode="decimal" value="${line.cantidad}" aria-label="Cantidad" style="width:85px;padding:9px"></td>
+   <td><input data-line-price="${i}" type="text" inputmode="decimal" value="${line.precioVenta}" aria-label="Precio unitario" style="width:130px;padding:9px"></td>
+   <td data-line-subtotal="${i}">${money(line.cantidad*line.precioVenta)}</td>
+   <td><button class="btn danger" data-line-remove="${i}" type="button">Quitar</button></td>
+  </tr>`;
+ }).join("");
+ body.querySelectorAll("[data-line-product]").forEach(el=>{
+  const choose=()=>{
+   const i=Number(el.dataset.lineProduct),value=el.value.trim().toLocaleLowerCase("es");
+   const p=adminProducts.find(x=>{
+    const label=((x.codigo?x.codigo+" - ":"")+(x.nombre||"")).toLocaleLowerCase("es");
+    return value&&(label===value||String(x.codigo||"").toLocaleLowerCase("es")===value||String(x.nombre||"").toLocaleLowerCase("es")===value);
+   });
+   if(p){
+    adminSaleLines[i].productoId=p.id;
+    adminSaleLines[i].precioVenta=Number(p.precioVenta||0);
+    drawAdminSaleLines();updateAdminSaleTotals();
+   }else{
+    adminSaleLines[i].productoId="";
+    adminSaleLines[i].precioVenta=0;
+    updateAdminSaleTotals();
+   }
+  };
+  el.addEventListener("change",choose);
+  el.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();choose();}});
+ });
+ body.querySelectorAll("[data-line-qty]").forEach(el=>el.addEventListener("input",e=>{
+  const i=Number(e.target.dataset.lineQty);
+  adminSaleLines[i].cantidad=Math.max(0,saleNumber(e.target.value));
+  const cell=body.querySelector(`[data-line-subtotal="${i}"]`);
+  if(cell)cell.textContent=money(adminSaleLines[i].cantidad*adminSaleLines[i].precioVenta);
+  updateAdminSaleTotals();
  }));
- body.querySelectorAll("[data-line-qty]").forEach(el=>el.addEventListener("input",e=>{adminSaleLines[Number(e.target.dataset.lineQty)].cantidad=Math.max(0,Number(e.target.value)||0);updateAdminSaleTotals();}));
- body.querySelectorAll("[data-line-price]").forEach(el=>el.addEventListener("input",e=>{adminSaleLines[Number(e.target.dataset.linePrice)].precioVenta=Math.max(0,Number(e.target.value)||0);updateAdminSaleTotals();}));
- body.querySelectorAll("[data-line-remove]").forEach(el=>el.addEventListener("click",e=>{adminSaleLines.splice(Number(e.target.dataset.lineRemove),1);drawAdminSaleLines();updateAdminSaleTotals();}));
+ body.querySelectorAll("[data-line-price]").forEach(el=>el.addEventListener("input",e=>{
+  const i=Number(e.target.dataset.linePrice);
+  adminSaleLines[i].precioVenta=Math.max(0,saleNumber(e.target.value));
+  const cell=body.querySelector(`[data-line-subtotal="${i}"]`);
+  if(cell)cell.textContent=money(adminSaleLines[i].cantidad*adminSaleLines[i].precioVenta);
+  updateAdminSaleTotals();
+ }));
+ body.querySelectorAll("[data-line-remove]").forEach(el=>el.addEventListener("click",e=>{
+  adminSaleLines.splice(Number(e.target.dataset.lineRemove),1);
+  drawAdminSaleLines();updateAdminSaleTotals();
+ }));
  updateAdminSaleTotals();
 }
 function adminSaleCalc(){
