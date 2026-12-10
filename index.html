@@ -694,6 +694,12 @@ function renderAdminSales(){
    <div class="field"><label>Observaciones</label><input id="sale-notes" placeholder="Opcional"></div>
   </div>
   <div class="module-header" style="margin-top:22px"><h3>Productos</h3><button class="btn" id="sale-add-line" type="button">+ Agregar producto</button></div>
+  <div class="field" style="margin:12px 0 16px">
+   <label for="sale-product-search"><strong>BUSCAR PRODUCTO</strong></label>
+   <input id="sale-product-search" type="search" placeholder="Escribí el nombre o código del producto..." autocomplete="off" style="width:100%;padding:13px;border:2px solid #1976d2;border-radius:8px">
+   <div id="sale-product-results" style="display:none;margin-top:6px;border:1px solid #d5dce6;border-radius:8px;background:#fff;max-height:280px;overflow-y:auto"></div>
+   <small style="display:block;color:#64748b;margin-top:5px">Escribí para filtrar el catálogo y tocá un producto para agregarlo a la factura.</small>
+  </div>
   <datalist id="sale-product-options"></datalist>
   <div class="table-wrap"><table style="min-width:760px"><thead><tr><th>Buscar / Producto</th><th style="width:100px">Cantidad</th><th style="width:150px">Precio unitario</th><th style="width:140px">Subtotal</th><th></th></tr></thead><tbody id="sale-lines"></tbody></table></div>
   <div class="grid" style="max-width:650px;margin:20px 0 0 auto">
@@ -711,6 +717,12 @@ function renderAdminSales(){
  </div>`;
  loadAdminSaleData();
  $("sale-add-line").addEventListener("click",()=>addAdminSaleLine());
+ const productSearch=$("sale-product-search");
+ if(productSearch){
+  productSearch.addEventListener("input",renderAdminProductSearch);
+  productSearch.addEventListener("focus",renderAdminProductSearch);
+  productSearch.addEventListener("keydown",e=>{if(e.key==="Escape")$("sale-product-results").style.display="none";});
+ }
  $("sale-discount").addEventListener("input",updateAdminSaleTotals);
  $("sale-save").addEventListener("click",saveAdminSale);
  $("sale-cancel-edit").addEventListener("click",resetAdminSaleEditor);
@@ -726,6 +738,30 @@ async function loadAdminSaleData(){
   drawAdminSaleHistory();
  }catch(e){console.error(e);adminSaleMessage("No se pudieron cargar clientes o productos. Revisá los permisos de Firebase.","error");}
 }
+function renderAdminProductSearch(){
+ const input=$("sale-product-search"),results=$("sale-product-results");
+ if(!input||!results)return;
+ const term=input.value.trim().toLocaleLowerCase("es");
+ if(!term){results.style.display="none";results.innerHTML="";return;}
+ const matches=adminProducts.filter(p=>{
+  const code=String(p.codigo||"").toLocaleLowerCase("es");
+  const name=String(p.nombre||"").toLocaleLowerCase("es");
+  return code.includes(term)||name.includes(term)||(code+" "+name).includes(term);
+ }).slice(0,40);
+ if(!matches.length){
+  results.innerHTML='<div style="padding:12px;color:#64748b">No se encontraron productos con esa búsqueda.</div>';
+  results.style.display="block";return;
+ }
+ results.innerHTML=matches.map(p=>`<button type="button" data-search-product="${escapeHtml(p.id)}" style="display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;padding:12px;border:0;border-bottom:1px solid #edf0f4;background:#fff;text-align:left;cursor:pointer"><span><strong>${escapeHtml(p.nombre||"Sin nombre")}</strong><small style="display:block;color:#64748b">Código: ${escapeHtml(p.codigo||"Sin código")}</small></span><strong style="white-space:nowrap;color:#1769aa">${money(p.precioVenta)}</strong></button>`).join("");
+ results.style.display="block";
+ results.querySelectorAll("[data-search-product]").forEach(button=>button.addEventListener("click",()=>{
+  const p=adminProducts.find(x=>x.id===button.dataset.searchProduct);if(!p)return;
+  adminSaleLines.push({productoId:p.id,cantidad:1,precioVenta:Number(p.precioVenta||0)});
+  drawAdminSaleLines();updateAdminSaleTotals();
+  input.value="";results.style.display="none";input.focus();
+ }));
+}
+
 function adminSaleMessage(msg,type="error"){
  const el=$("admin-sale-message");if(el){el.textContent=msg;el.className="status "+type;}
 }
