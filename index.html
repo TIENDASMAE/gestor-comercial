@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gestor Comercial</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Arial,sans-serif;background:#f3f5f9;color:#202b3c}
@@ -896,20 +898,99 @@ function resetAdminSaleEditor(){
  if($("sale-editing-notice"))$("sale-editing-notice").style.display="none";
  if($("sale-lines")){addAdminSaleLine();updateAdminSaleTotals();}
 }
+function receiptItemPresentation(item){
+ const product=adminProducts.find(p=>p.id===item.productoId);
+ return item.presentacion||product?.presentacion||"";
+}
 function receiptText(s){
- const lines=(s.items||[]).map(i=>{const p=adminProducts.find(x=>x.id===i.productoId);const presentation=i.presentacion||p?.presentacion||"";return `${i.nombre}${presentation?" — "+presentation:""} x ${i.cantidad} — ${money(i.subtotal||i.cantidad*i.precioVenta)}`;}).join("\n");
+ const lines=(s.items||[]).map(i=>{
+  const presentation=receiptItemPresentation(i);
+  return `${i.nombre}${presentation?" — "+presentation:""} x ${i.cantidad} — ${money(i.subtotal||i.cantidad*i.precioVenta)}`;
+ }).join("\n");
  return `COMPROBANTE INTERNO ${s.numero||""}\nFecha: ${s.fecha||""}\nCliente: ${s.cliente||""}\nVendedor: ${s.vendedor||""}\n\n${lines}\n\nSubtotal: ${money(s.subtotal)}\nDescuento: ${money(s.descuento)}\nTOTAL: ${money(s.total)}\n\n${s.observaciones||""}`;
 }
 function showAdminReceiptActions(s){
  const el=$("admin-sale-message");if(!el)return;
- el.innerHTML=`Venta guardada. <button class="btn" id="receipt-print" type="button">Imprimir / PDF</button> <button class="btn secondary" id="receipt-wa" type="button">Enviar por WhatsApp</button>`;
+ el.innerHTML=`Venta guardada correctamente. <button class="btn" id="receipt-download" type="button">Descargar comprobante PDF</button> <button class="btn secondary" id="receipt-wa" type="button">Enviar por WhatsApp</button> <button class="btn secondary" id="receipt-print" type="button">Imprimir</button><p style="margin-top:8px;font-size:12px">Primero descargá el PDF. Después adjuntalo en WhatsApp.</p>`;
+ $("receipt-download").addEventListener("click",()=>downloadAdminReceiptPDF(s));
  $("receipt-print").addEventListener("click",()=>printAdminReceipt(s));
- $("receipt-wa").addEventListener("click",()=>window.open("https://wa.me/?text="+encodeURIComponent(receiptText(s)),"_blank"));
+ $("receipt-wa").addEventListener("click",()=>{
+  const url="https://wa.me/?text="+encodeURIComponent(receiptText(s));
+  window.open(url,"_blank");
+ });
+}
+function downloadAdminReceiptPDF(s){
+ try{
+  if(!window.jspdf||!window.jspdf.jsPDF){
+   adminSaleMessage("No se pudo cargar el generador de PDF. Revisá tu conexión a Internet y actualizá la página.","error");
+   return;
+  }
+  const {jsPDF}=window.jspdf;
+  const pdf=new jsPDF({unit:"mm",format:"a4"});
+  const margin=14;
+  const pageWidth=pdf.internal.pageSize.getWidth();
+  pdf.setFont("helvetica","bold");
+  pdf.setFontSize(17);
+  pdf.text("COMPROBANTE INTERNO",pageWidth/2,19,{align:"center"});
+  pdf.setFont("helvetica","normal");
+  pdf.setFontSize(9);
+  pdf.setTextColor(100);
+  pdf.text("No válido como factura fiscal",pageWidth/2,25,{align:"center"});
+  pdf.setTextColor(30);
+  pdf.setFontSize(10);
+  pdf.text(`Número: ${s.numero||""}`,margin,36);
+  pdf.text(`Fecha: ${s.fecha||""}`,margin,42);
+  pdf.text(`Cliente: ${s.cliente||""}`,margin,48);
+  pdf.text(`Vendedor: ${s.vendedor||""}`,margin,54);
+  const rows=(s.items||[]).map(i=>{
+   const presentation=receiptItemPresentation(i);
+   const description=i.nombre+(presentation?"\n"+presentation:"");
+   return [description,String(i.cantidad),money(i.precioVenta),money(i.subtotal||i.cantidad*i.precioVenta)];
+  });
+  pdf.autoTable({
+   startY:61,
+   head:[["Producto / presentación","Cant.","Precio unitario","Subtotal"]],
+   body:rows,
+   margin:{left:margin,right:margin},
+   styles:{font:"helvetica",fontSize:9,cellPadding:3,overflow:"linebreak",valign:"middle"},
+   headStyles:{fillColor:[238,243,248],textColor:[35,50,70],fontStyle:"bold"},
+   columnStyles:{0:{cellWidth:85},1:{cellWidth:18,halign:"center"},2:{cellWidth:35,halign:"right"},3:{cellWidth:35,halign:"right"}}
+  });
+  let y=(pdf.lastAutoTable?.finalY||61)+10;
+  if(y>270){pdf.addPage();y=20;}
+  pdf.setFont("helvetica","normal");
+  pdf.setFontSize(10);
+  pdf.text(`Subtotal: ${money(s.subtotal)}`,pageWidth-margin,y,{align:"right"});
+  y+=7;
+  pdf.text(`Descuento: ${money(s.descuento)}`,pageWidth-margin,y,{align:"right"});
+  y+=9;
+  pdf.setFont("helvetica","bold");
+  pdf.setFontSize(14);
+  pdf.text(`TOTAL: ${money(s.total)}`,pageWidth-margin,y,{align:"right"});
+  if(s.observaciones){
+   y+=12;
+   pdf.setFont("helvetica","normal");
+   pdf.setFontSize(9);
+   const note=pdf.splitTextToSize("Observaciones: "+s.observaciones,pageWidth-2*margin);
+   if(y+note.length*5>280){pdf.addPage();y=20;}
+   pdf.text(note,margin,y);
+  }
+  const safeName=String(s.numero||"comprobante").replace(/[^a-z0-9_-]/gi,"_");
+  pdf.save(`Comprobante_${safeName}.pdf`);
+  adminSaleMessage("Comprobante PDF descargado. Ahora podés adjuntarlo en WhatsApp.","success");
+ }catch(error){
+  console.error("Error al generar comprobante PDF:",error);
+  adminSaleMessage("No se pudo generar el PDF. Probá actualizar la página y volver a descargar.","error");
+ }
 }
 function printAdminReceipt(s){
- const w=window.open("about:blank","_blank");if(!w){adminSaleMessage("Permití las ventanas emergentes para imprimir el comprobante.");return;}
- const rows=(s.items||[]).map(i=>{const p=adminProducts.find(x=>x.id===i.productoId);const presentation=i.presentacion||p?.presentacion||"";return `<tr><td>${escapeHtml(i.nombre)}${presentation?`<br><small style="color:#555">${escapeHtml(presentation)}</small>`:""}</td><td>${i.cantidad}</td><td>${money(i.precioVenta)}</td><td>${money(i.subtotal)}</td></tr>`;}).join("");
- w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(s.numero)}</title><style>body{font-family:Arial;padding:30px;color:#222}h1{text-align:center}table{width:100%;border-collapse:collapse;margin-top:25px}td,th{padding:10px;border-bottom:1px solid #ddd;text-align:left}.total{text-align:right;font-size:20px;font-weight:bold;margin-top:20px}.muted{color:#666}</style></head><body><h1>COMPROBANTE INTERNO</h1><p class="muted">No válido como factura fiscal</p><p><b>Número:</b> ${escapeHtml(s.numero)}<br><b>Fecha:</b> ${escapeHtml(s.fecha)}<br><b>Cliente:</b> ${escapeHtml(s.cliente)}<br><b>Vendedor:</b> ${escapeHtml(s.vendedor)}</p><table><thead><tr><th>Producto</th><th>Cant.</th><th>Precio</th><th>Subtotal</th></tr></thead><tbody>${rows}</tbody></table><p class="total">Total: ${money(s.total)}</p><p>Descuento: ${money(s.descuento)}</p><p>${escapeHtml(s.observaciones||"")}</p><script>window.onload=()=>setTimeout(()=>window.print(),250);<\/script></body></html>`);
+ const w=window.open("about:blank","_blank");
+ if(!w){adminSaleMessage("El navegador bloqueó la ventana de impresión. Usá Descargar comprobante PDF.","error");return;}
+ const rows=(s.items||[]).map(i=>{
+  const presentation=receiptItemPresentation(i);
+  return `<tr><td>${escapeHtml(i.nombre)}${presentation?`<br><small>${escapeHtml(presentation)}</small>`:""}</td><td>${i.cantidad}</td><td>${money(i.precioVenta)}</td><td>${money(i.subtotal)}</td></tr>`;
+ }).join("");
+ w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(s.numero)}</title><style>body{font-family:Arial;padding:30px;color:#222}h1{text-align:center}table{width:100%;border-collapse:collapse;margin-top:25px}td,th{padding:10px;border-bottom:1px solid #ddd;text-align:left}small{color:#555}.total{text-align:right;font-size:20px;font-weight:bold;margin-top:20px}.muted{color:#666}</style></head><body><h1>COMPROBANTE INTERNO</h1><p class="muted">No válido como factura fiscal</p><p><b>Número:</b> ${escapeHtml(s.numero)}<br><b>Fecha:</b> ${escapeHtml(s.fecha)}<br><b>Cliente:</b> ${escapeHtml(s.cliente)}<br><b>Vendedor:</b> ${escapeHtml(s.vendedor)}</p><table><thead><tr><th>Producto / presentación</th><th>Cant.</th><th>Precio</th><th>Subtotal</th></tr></thead><tbody>${rows}</tbody></table><p class="total">Total: ${money(s.total)}</p><p>Descuento: ${money(s.descuento)}</p><p>${escapeHtml(s.observaciones||"")}</p><script>window.onload=()=>setTimeout(()=>window.print(),250);<\/script></body></html>`);
  w.document.close();
 }
 async function drawAdminSaleHistory(){
