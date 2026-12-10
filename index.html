@@ -853,7 +853,7 @@ async function saveAdminSale(){
  const date=new Date(dateStr+"T12:00:00");
  const items=valid.map(l=>{
   const p=adminProducts.find(x=>x.id===l.productoId);
-  return {productoId:p.id,codigo:p.codigo||"",nombre:p.nombre||"",cantidad:l.cantidad,precioVenta:l.precioVenta,subtotal:l.cantidad*l.precioVenta,precioCosto:Number(p.precioCosto||0),subtotalCosto:l.cantidad*Number(p.precioCosto||0),ganancia:(l.cantidad*l.precioVenta)-(l.cantidad*Number(p.precioCosto||0))};
+  return {productoId:p.id,codigo:p.codigo||"",nombre:p.nombre||"",presentacion:p.presentacion||"",cantidad:l.cantidad,precioVenta:l.precioVenta,subtotal:l.cantidad*l.precioVenta,precioCosto:Number(p.precioCosto||0),subtotalCosto:l.cantidad*Number(p.precioCosto||0),ganancia:(l.cantidad*l.precioVenta)-(l.cantidad*Number(p.precioCosto||0))};
  });
  const data={numero:editingAdminSaleNumber||("INT-"+Date.now().toString().slice(-8)),fecha:dateStr,fechaMs:date.getTime(),cliente:client.nombre||client.razonSocial||"",vendedor:$("sale-seller").value.trim()||"Administración",creadoPor:auth.currentUser.uid,items,subtotal:x.subtotal,descuentoPorcentaje:x.pct,descuento:x.discount,total:x.total,observaciones:$("sale-notes").value.trim(),tipo:"comprobante interno",creadoEn:serverTimestamp()};
  try{
@@ -896,8 +896,12 @@ function resetAdminSaleEditor(){
  if($("sale-editing-notice"))$("sale-editing-notice").style.display="none";
  if($("sale-lines")){addAdminSaleLine();updateAdminSaleTotals();}
 }
+function saleItemPresentation(item){
+ const product=adminProducts.find(p=>p.id===item.productoId);
+ return item.presentacion||product?.presentacion||"";
+}
 function receiptText(s){
- const lines=(s.items||[]).map(i=>`${i.nombre} x ${i.cantidad} — ${money(i.subtotal||i.cantidad*i.precioVenta)}`).join("\n");
+ const lines=(s.items||[]).map(i=>`${i.nombre}${saleItemPresentation(i)?" — Presentación: "+saleItemPresentation(i):""} x ${i.cantidad} — ${money(i.subtotal||i.cantidad*i.precioVenta)}`).join("\n");
  return `COMPROBANTE INTERNO ${s.numero||""}\nFecha: ${s.fecha||""}\nCliente: ${s.cliente||""}\nVendedor: ${s.vendedor||""}\n\n${lines}\n\nSubtotal: ${money(s.subtotal)}\nDescuento: ${money(s.descuento)}\nTOTAL: ${money(s.total)}\n\n${s.observaciones||""}`;
 }
 function showAdminReceiptActions(s){
@@ -908,7 +912,7 @@ function showAdminReceiptActions(s){
 }
 function printAdminReceipt(s){
  const w=window.open("about:blank","_blank");if(!w){adminSaleMessage("Permití las ventanas emergentes para imprimir el comprobante.");return;}
- const rows=(s.items||[]).map(i=>`<tr><td>${escapeHtml(i.nombre)}</td><td>${i.cantidad}</td><td>${money(i.precioVenta)}</td><td>${money(i.subtotal)}</td></tr>`).join("");
+ const rows=(s.items||[]).map(i=>`<tr><td>${escapeHtml(i.nombre)}${saleItemPresentation(i)?`<br><small>${escapeHtml("Presentación: "+saleItemPresentation(i))}</small>`:""}</td><td>${i.cantidad}</td><td>${money(i.precioVenta)}</td><td>${money(i.subtotal)}</td></tr>`).join("");
  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(s.numero)}</title><style>body{font-family:Arial;padding:30px;color:#222}h1{text-align:center}table{width:100%;border-collapse:collapse;margin-top:25px}td,th{padding:10px;border-bottom:1px solid #ddd;text-align:left}.total{text-align:right;font-size:20px;font-weight:bold;margin-top:20px}.muted{color:#666}</style></head><body><h1>COMPROBANTE INTERNO</h1><p class="muted">No válido como factura fiscal</p><p><b>Número:</b> ${escapeHtml(s.numero)}<br><b>Fecha:</b> ${escapeHtml(s.fecha)}<br><b>Cliente:</b> ${escapeHtml(s.cliente)}<br><b>Vendedor:</b> ${escapeHtml(s.vendedor)}</p><table><thead><tr><th>Producto</th><th>Cant.</th><th>Precio</th><th>Subtotal</th></tr></thead><tbody>${rows}</tbody></table><p class="total">Total: ${money(s.total)}</p><p>Descuento: ${money(s.descuento)}</p><p>${escapeHtml(s.observaciones||"")}</p><script>window.onload=()=>setTimeout(()=>window.print(),250);<\/script></body></html>`);
  w.document.close();
 }
