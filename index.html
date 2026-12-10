@@ -896,24 +896,29 @@ function resetAdminSaleEditor(){
  if($("sale-editing-notice"))$("sale-editing-notice").style.display="none";
  if($("sale-lines")){addAdminSaleLine();updateAdminSaleTotals();}
 }
-function saleItemPresentation(item){
- const product=adminProducts.find(p=>p.id===item.productoId);
- return item.presentacion||product?.presentacion||"";
+function receiptItemsWithPresentation(s){
+ return (s.items||[]).map(i=>{
+  const p=adminProducts.find(p=>p.id===i.productoId)||adminProducts.find(p=>String(p.codigo||"")===String(i.codigo||""))||adminProducts.find(p=>String(p.nombre||"").trim().toLowerCase()===String(i.nombre||"").trim().toLowerCase());
+  return {...i,presentacion:i.presentacion||p?.presentacion||""};
+ });
 }
 function receiptText(s){
- const lines=(s.items||[]).map(i=>`${i.nombre}${saleItemPresentation(i)?" — Presentación: "+saleItemPresentation(i):""} x ${i.cantidad} — ${money(i.subtotal||i.cantidad*i.precioVenta)}`).join("\n");
+ const lines=receiptItemsWithPresentation(s).map(i=>`${i.nombre}${i.presentacion?" — "+i.presentacion:""} x ${i.cantidad} — ${money(i.subtotal||i.cantidad*i.precioVenta)}`).join("\n");
  return `COMPROBANTE INTERNO ${s.numero||""}\nFecha: ${s.fecha||""}\nCliente: ${s.cliente||""}\nVendedor: ${s.vendedor||""}\n\n${lines}\n\nSubtotal: ${money(s.subtotal)}\nDescuento: ${money(s.descuento)}\nTOTAL: ${money(s.total)}\n\n${s.observaciones||""}`;
 }
 function showAdminReceiptActions(s){
  const el=$("admin-sale-message");if(!el)return;
- el.innerHTML=`Venta guardada. <button class="btn" id="receipt-print" type="button">Imprimir / PDF</button> <button class="btn secondary" id="receipt-wa" type="button">Enviar por WhatsApp</button>`;
+ el.innerHTML=`Comprobante listo. <button class="btn" id="receipt-print" type="button">Imprimir / Guardar PDF</button> <button class="btn secondary" id="receipt-wa" type="button">Enviar por WhatsApp</button>`;
  $("receipt-print").addEventListener("click",()=>printAdminReceipt(s));
  $("receipt-wa").addEventListener("click",()=>window.open("https://wa.me/?text="+encodeURIComponent(receiptText(s)),"_blank"));
 }
 function printAdminReceipt(s){
- const w=window.open("about:blank","_blank");if(!w){adminSaleMessage("Permití las ventanas emergentes para imprimir el comprobante.");return;}
- const rows=(s.items||[]).map(i=>`<tr><td>${escapeHtml(i.nombre)}${saleItemPresentation(i)?`<br><small>${escapeHtml("Presentación: "+saleItemPresentation(i))}</small>`:""}</td><td>${i.cantidad}</td><td>${money(i.precioVenta)}</td><td>${money(i.subtotal)}</td></tr>`).join("");
- w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(s.numero)}</title><style>body{font-family:Arial;padding:30px;color:#222}h1{text-align:center}table{width:100%;border-collapse:collapse;margin-top:25px}td,th{padding:10px;border-bottom:1px solid #ddd;text-align:left}.total{text-align:right;font-size:20px;font-weight:bold;margin-top:20px}.muted{color:#666}</style></head><body><h1>COMPROBANTE INTERNO</h1><p class="muted">No válido como factura fiscal</p><p><b>Número:</b> ${escapeHtml(s.numero)}<br><b>Fecha:</b> ${escapeHtml(s.fecha)}<br><b>Cliente:</b> ${escapeHtml(s.cliente)}<br><b>Vendedor:</b> ${escapeHtml(s.vendedor)}</p><table><thead><tr><th>Producto</th><th>Cant.</th><th>Precio</th><th>Subtotal</th></tr></thead><tbody>${rows}</tbody></table><p class="total">Total: ${money(s.total)}</p><p>Descuento: ${money(s.descuento)}</p><p>${escapeHtml(s.observaciones||"")}</p><script>window.onload=()=>setTimeout(()=>window.print(),250);<\/script></body></html>`);
+ const w=window.open("about:blank","_blank");
+ if(!w){adminSaleMessage("El navegador bloqueó la ventana del comprobante. Permití las ventanas emergentes para este sitio y volvé a intentarlo.");return;}
+ const items=receiptItemsWithPresentation(s);
+ const rows=items.map(i=>`<tr><td><strong>${escapeHtml(i.nombre)}</strong>${i.presentacion?`<br><small class="presentation">Presentación: ${escapeHtml(i.presentacion)}</small>`:""}</td><td>${i.cantidad}</td><td>${money(i.precioVenta)}</td><td>${money(i.subtotal||i.cantidad*i.precioVenta)}</td></tr>`).join("");
+ w.document.open();
+ w.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Comprobante ${escapeHtml(s.numero||"")}</title><style>body{font-family:Arial,sans-serif;padding:30px;color:#222;max-width:900px;margin:auto}h1{text-align:center;font-size:24px}table{width:100%;border-collapse:collapse;margin-top:25px}td,th{padding:10px;border-bottom:1px solid #ddd;text-align:left}.total{text-align:right;font-size:20px;font-weight:bold;margin-top:20px}.muted,.presentation{color:#555}.presentation{font-size:12px}.actions{margin:20px 0;text-align:right}.actions button{padding:10px 16px;border:0;border-radius:6px;background:#1769aa;color:white;cursor:pointer}@media print{body{padding:0}.actions{display:none}}</style></head><body><h1>COMPROBANTE INTERNO</h1><p class="muted">No válido como factura fiscal</p><p><b>Número:</b> ${escapeHtml(s.numero||"")}<br><b>Fecha:</b> ${escapeHtml(s.fecha||"")}<br><b>Cliente:</b> ${escapeHtml(s.cliente||"")}<br><b>Vendedor:</b> ${escapeHtml(s.vendedor||"")}</p><table><thead><tr><th>Producto / Presentación</th><th>Cant.</th><th>Precio</th><th>Subtotal</th></tr></thead><tbody>${rows}</tbody></table><p class="total">Total: ${money(s.total)}</p><p>Descuento: ${money(s.descuento)}</p><p>${escapeHtml(s.observaciones||"")}</p><div class="actions"><button onclick="window.print()">Imprimir / Guardar como PDF</button></div><script>window.addEventListener('load',()=>setTimeout(()=>window.print(),400));<\/script></body></html>`);
  w.document.close();
 }
 async function drawAdminSaleHistory(){
