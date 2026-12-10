@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <title>Gestor Comercial - Vendedores</title>
 <style>
 *{box-sizing:border-box}
@@ -31,6 +32,11 @@ th,td{text-align:left;padding:10px;border-bottom:1px solid #e5eaf0;font-size:13p
 .totals{max-width:340px;margin-left:auto;text-align:right;line-height:1.8}
 .doc{border:1px solid #dce2ea;border-radius:8px;padding:16px;margin:12px 0}
 .doc h3{margin-top:0}
+.product-search-results{display:none;border:1px solid #d5dce6;border-radius:8px;background:#fff;max-height:260px;overflow-y:auto;margin:-5px 0 14px}
+.product-search-results button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;margin:0;border-radius:0;border-bottom:1px solid #edf0f4;background:#fff;color:#202b3c;padding:12px}
+.product-search-results button:last-child{border-bottom:0}
+.product-search-results button:hover{background:#f3f7fb}
+.product-search-results small{display:block;color:#1769aa;font-weight:600;margin-top:3px}
 @media(max-width:650px){
  header{flex-direction:column}
  .line{grid-template-columns:1fr 1fr}
@@ -518,6 +524,9 @@ function buildEditor(target,prefix){
  </div>
  <div>
   <b>Productos</b>
+  <label for="${prefix}ProductSearch" style="display:block;margin-top:10px">BUSCAR PRODUCTO POR NOMBRE O CÓDIGO</label>
+  <input id="${prefix}ProductSearch" type="search" placeholder="Escribí el nombre o código del producto..." autocomplete="off">
+  <div id="${prefix}ProductResults" class="product-search-results"></div>
   <div id="${prefix}Lines"></div>
   <button type="button" class="secondary" id="${prefix}Add">+ Agregar producto</button>
  </div>
@@ -529,7 +538,35 @@ function buildEditor(target,prefix){
 
  $(prefix+"Add").onclick=()=>addLine(prefix);
  $(prefix+"Discount").oninput=()=>recalc(prefix);
+ const search=$(prefix+"ProductSearch");
+ search.oninput=()=>renderProductSearch(prefix);
+ search.onfocus=()=>renderProductSearch(prefix);
+ search.onkeydown=e=>{if(e.key==="Escape")$(prefix+"ProductResults").style.display="none";};
  addLine(prefix);
+}
+
+function renderProductSearch(prefix){
+ const input=$(prefix+"ProductSearch"),results=$(prefix+"ProductResults");
+ if(!input||!results)return;
+ const term=input.value.trim().toLocaleLowerCase("es");
+ if(!term){results.style.display="none";results.innerHTML="";return;}
+ const matches=products.filter(x=>{
+  const code=String(x.codigo||x.codigoProveedor||x.codigoAlibue||"").toLocaleLowerCase("es");
+  const name=String(x.nombre||"").toLocaleLowerCase("es");
+  return code.includes(term)||name.includes(term)||(code+" "+name).includes(term);
+ }).slice(0,40);
+ if(!matches.length){results.innerHTML='<div style="padding:12px;color:#64748b">No se encontraron productos.</div>';results.style.display="block";return;}
+ results.innerHTML=matches.map(x=>{
+  const code=x.codigo||x.codigoProveedor||x.codigoAlibue||"Sin código";
+  return `<button type="button" data-pick-product="${esc(x._id)}"><span><strong>${esc(x.nombre||"Sin nombre")}</strong><small>Código: ${esc(code)}${x.presentacion?" · Presentación: "+esc(x.presentacion):""}</small></span><strong style="white-space:nowrap;color:#1769aa">${money(x.precioVenta)}</strong></button>`;
+ }).join("");
+ results.style.display="block";
+ results.querySelectorAll("[data-pick-product]").forEach(button=>button.addEventListener("click",()=>{
+  const product=products.find(x=>x._id===button.dataset.pickProduct);
+  if(!product)return;
+  addLine(prefix,product._id);
+  recalc(prefix);input.value="";results.style.display="none";input.focus();
+ }));
 }
 
 function productOptions(selectedId=""){
@@ -541,19 +578,23 @@ function productOptions(selectedId=""){
   `).join("");
 }
 
-function addLine(p){
+function addLine(p,selectedId=""){
  let wrap=$(p+"Lines");
  let row=document.createElement("div");
 
  row.className="line";
  row.innerHTML=`
-  <select class="prod">${productOptions()}</select>
+  <select class="prod">${productOptions(selectedId)}</select>
   <input class="qty" type="number" min=".01" step=".01" value="1" title="Cantidad">
   <input class="price" type="number" min="0" step=".01" placeholder="Precio">
   <span class="lineTotal">${money(0)}</span>
   <button type="button" class="orange remove">×</button>`;
 
  wrap.appendChild(row);
+ if(selectedId){
+  const selectedProduct=products.find(x=>x._id===selectedId);
+  row.querySelector(".price").value=selectedProduct?Number(selectedProduct.precioVenta||0):"";
+ }
 
  row.querySelector(".prod").onchange=()=>{
   let id=row.querySelector(".prod").value;
@@ -569,6 +610,7 @@ function addLine(p){
   row.remove();
   recalc(p);
  };
+ return row;
 }
 
 /* Actualiza los selectores sin perder los productos elegidos */
@@ -676,61 +718,40 @@ function nextNumber(arr,prefix){
 }
 
 function printable(d,kind){
- let rows=d.items.map(x=>`
-  <tr>
-   <td>${esc(x.codigo)}</td>
-   <td>${esc(x.producto)} ${esc(x.presentacion)}</td>
-   <td>${x.cantidad}</td>
-   <td>${money(x.precioUnitario)}</td>
-   <td>${money(x.subtotal)}</td>
-  </tr>`).join("");
-
- let title=kind==="sale"?"COMPROBANTE INTERNO DE VENTA":"PRESUPUESTO";
-
- let html=`<!doctype html>
- <html>
- <head>
- <meta charset="utf-8">
- <title>${title}</title>
- <style>
- body{font-family:Arial;margin:32px;color:#222}
- h1{font-size:22px}
- table{width:100%;border-collapse:collapse;margin-top:22px}
- th,td{padding:9px;border-bottom:1px solid #ddd;text-align:left;font-size:13px}
- .right{text-align:right}
- .foot{margin-top:35px;color:#555;font-size:12px}
- </style>
- </head>
- <body>
- <h1>GESTOR COMERCIAL</h1>
- <h2>${title}</h2>
- <p><b>Número:</b> ${esc(d.numero)} &nbsp; <b>Fecha:</b> ${esc(d.fecha)}</p>
- <p><b>Cliente:</b> ${esc(d.cliente)}<br><b>Vendedor:</b> ${esc(d.vendedor)}</p>
- <table>
- <thead><tr><th>Código</th><th>Producto</th><th>Cant.</th><th>Precio unit.</th><th>Subtotal</th></tr></thead>
- <tbody>${rows}</tbody>
- </table>
- <div class="right">
- <p>Subtotal: ${money(d.subtotal)}<br>
- Descuento (${d.descuentoPorcentaje}%): ${money(d.subtotal*d.descuentoPorcentaje/100)}<br>
- <b>Total: ${money(d.total)}</b></p>
- </div>
- <p>Observaciones: ${esc(d.observaciones||"-")}</p>
- ${kind==="sale"?"<h3>SIN VALIDEZ FISCAL</h3>":""}
- <div class="foot">Documento generado por Gestor Comercial.</div>
- <script>window.onload=()=>window.print()<\/script>
- </body>
- </html>`;
-
- let w=window.open("","_blank");
-
- if(!w){
-  alert("El navegador bloqueó la ventana. Permití las ventanas emergentes para imprimir.");
-  return;
- }
-
- w.document.write(html);
- w.document.close();
+ if(!window.jspdf||!window.jspdf.jsPDF){alert("No se pudo cargar el generador de PDF. Revisá la conexión a Internet y volvé a intentar.");return;}
+ const {jsPDF}=window.jspdf;
+ const pdf=new jsPDF({unit:"mm",format:"a4"});
+ const pageWidth=pdf.internal.pageSize.getWidth(),margin=14;
+ let y=18;
+ const title=kind==="sale"?"COMPROBANTE INTERNO DE VENTA":"PRESUPUESTO";
+ pdf.setFont("helvetica","bold");pdf.setFontSize(17);pdf.text("GESTOR COMERCIAL",margin,y);y+=9;
+ pdf.setFontSize(13);pdf.text(title,margin,y);y+=9;
+ pdf.setFont("helvetica","normal");pdf.setFontSize(9);
+ pdf.text(`Número: ${d.numero||"-"}    Fecha: ${d.fecha||"-"}`,margin,y);y+=6;
+ pdf.text(`Cliente: ${d.cliente||"-"}`,margin,y);y+=6;
+ pdf.text(`Vendedor: ${d.vendedor||"-"}`,margin,y);y+=9;
+ const col=[margin,margin+17,margin+91,margin+119,margin+150];
+ const headers=["Código","Producto / presentación","Cant.","Precio unit.","Subtotal"];
+ pdf.setFont("helvetica","bold");pdf.setFontSize(8);pdf.setFillColor(235,240,246);pdf.rect(margin,y-4,pageWidth-margin*2,8,"F");
+ headers.forEach((h,i)=>pdf.text(h,col[i],y));y+=8;pdf.setFont("helvetica","normal");
+ d.items.forEach(item=>{
+  const lines=pdf.splitTextToSize(`${item.producto||""}${item.presentacion?" — "+item.presentacion:""}`,col[2]-col[1]-4);
+  const height=Math.max(7,lines.length*4.2);
+  if(y+height>270){pdf.addPage();y=18;}
+  pdf.text(String(item.codigo||"-").slice(0,14),col[0],y);pdf.text(lines,col[1],y);
+  pdf.text(String(item.cantidad),col[2],y);pdf.text(money(item.precioUnitario),col[3],y);pdf.text(money(item.subtotal),col[4],y);
+  y+=height+2;pdf.setDrawColor(220,225,232);pdf.line(margin,y-1,pageWidth-margin,y-1);
+ });
+ y+=6;if(y>260){pdf.addPage();y=18;}
+ pdf.setFont("helvetica","normal");pdf.setFontSize(10);
+ pdf.text(`Subtotal: ${money(d.subtotal)}`,pageWidth-margin,y,{align:"right"});y+=6;
+ pdf.text(`Descuento (${d.descuentoPorcentaje||0}%): ${money(d.subtotal*(d.descuentoPorcentaje||0)/100)}`,pageWidth-margin,y,{align:"right"});y+=7;
+ pdf.setFont("helvetica","bold");pdf.setFontSize(13);pdf.text(`TOTAL: ${money(d.total)}`,pageWidth-margin,y,{align:"right"});y+=9;
+ pdf.setFont("helvetica","normal");pdf.setFontSize(9);
+ const notes=pdf.splitTextToSize(`Observaciones: ${d.observaciones||"-"}`,pageWidth-margin*2);pdf.text(notes,margin,y);y+=notes.length*4.5+5;
+ if(kind==="sale"){pdf.setFont("helvetica","bold");pdf.text("SIN VALIDEZ FISCAL",margin,y);}
+ const safe=String(d.numero||"documento").replace(/[^a-zA-Z0-9_-]/g,"_");
+ pdf.save(`${kind==="sale"?"Comprobante":"Presupuesto"}_${safe}.pdf`);
 }
 
 function shareText(d,kind){
